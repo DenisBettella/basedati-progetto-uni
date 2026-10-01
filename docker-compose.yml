@@ -5,11 +5,18 @@ services:
     container_name: uni_mariadb_55
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${DB_NAME:-sft_db}
     ports:
       - "3306:3306"
     volumes:
       - db_data:/var/lib/mysql
+      - ./config/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=$${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin:5.1.0
@@ -19,16 +26,25 @@ services:
       - "8080:80"
     environment:
       PMA_HOST: db
-      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
 
   php:
-    image: php:7.4-apache
+    build: .
     container_name: uni_php_74
     restart: always
     ports:
       - "8000:80"
     volumes:
       - .:/var/www/html
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-sft_db}
+      DB_USER: root
+      DB_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      PAYMENT_MODE: ${PAYMENT_MODE:-demo}
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   db_data:

@@ -1,0 +1,45 @@
+# SFT — Società Ferroviaria Turistica
+
+Web application PHP/MySQL per consultare la linea e gli orari SFT, prenotare posti e gestire il backoffice amministrativo e di esercizio.
+
+## Avvio locale
+
+È necessario Docker Compose. Dalla cartella del progetto:
+
+```sh
+docker compose up --build
+```
+
+- Applicazione: <http://localhost:8000>
+- phpMyAdmin: <http://localhost:8080>
+- MariaDB: porta `3306`
+
+Al primo avvio, lo script `config/init.sql` crea lo schema e carica stazioni, sub-tratte, rotabili, posti, composizioni e account dimostrativi. Lo script viene eseguito solo quando il volume database è vuoto. Per l’uso locale si possono configurare `DB_ROOT_PASSWORD`, `DB_NAME` e `PAYMENT_MODE` tramite variabili d’ambiente; il valore predefinito di `PAYMENT_MODE` è `demo`.
+
+Le versioni di PHP, MariaDB e phpMyAdmin sono quelle previste dalla specifica di progetto (`php:7.4-apache`, `mariadb:5.5`, `phpmyadmin/phpmyadmin:5.1.0`) e non vanno aggiornate. Il codice applicativo è scritto per essere compatibile con PHP 7.4 e lo script `config/init.sql` evita funzioni finestra (`ROW_NUMBER() OVER`) non supportate da MariaDB 5.5, sostituite con una variabile di sessione incrementata su una subquery ordinata. L'immagine `php` viene comunque ricostruita tramite `Dockerfile` (basato su `php:7.4-apache`) per abilitare l'estensione `pdo_mysql`, `mod_rewrite` e impostare `public/` come document root.
+
+### Account dimostrativi
+
+| Profilo | Email | Password |
+|---|---|---|
+| Amministratore | `admin@sft.local` | `password` |
+| Operatore esercizio | `esercizio@sft.local` | `password` |
+
+Queste credenziali sono esclusivamente per lo sviluppo locale e vanno cambiate prima di qualsiasi installazione non dimostrativa. La registrazione pubblica crea esclusivamente account Cliente.
+
+## Funzionalità
+
+- Pagine pubbliche per stazioni, chilometraggio, inventario e composizione dei convogli.
+- Ricerca orari per data e tratta; prenotazioni associate al posto su ogni sub-tratta.
+- Account Cliente, autenticazione, acquisto dimostrativo, storico, modifica e annullamento con rilascio del posto.
+- Backoffice amministrativo per riempimento, redditività, corse vuote e richieste straordinarie.
+- Backoffice di esercizio per composizioni, disponibilità dei rotabili e pianificazione/modifica/eliminazione corse.
+- Controlli transazionali sulla disponibilità dei posti e sul conflitto di occupazione delle sub-tratte a binario unico.
+
+## Assunzioni e limiti
+
+- La tariffa è `1,00 € / km`; il costo operativo è `5,00 € / km`, come da assunzioni della relazione.
+- Gli orari vengono stimati a 50 km/h senza soste intermedie.
+- In modalità `demo`, la prenotazione registra una transazione locale dimostrativa. Non contatta Pay Steam e non esegue addebiti o rimborsi reali. Per abilitare pagamenti reali serve integrare le API e le credenziali ufficiali del gateway; la modalità attuale non deve essere presentata come pagamento reale.
+- Le corse ordinarie e i calendari stagionali vanno caricati dall’ufficio esercizio; l’app consente di pianificare corse individuali e corse straordinarie richieste dall’amministrazione.
+- `config/init.sql` ricrea lo schema: va usato solo su un database vuoto.

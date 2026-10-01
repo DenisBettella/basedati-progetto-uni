@@ -1,0 +1,31 @@
+<h1>Orari e ricerca corse</h1>
+<div class="panel">
+    <form method="get">
+        <input type="hidden" name="action" value="orari">
+        <div class="form-grid">
+            <div><label for="data">Data di viaggio</label><input id="data" type="date" name="data" min="<?= h(date('Y-m-d')) ?>" required value="<?= h($data) ?>"></div>
+            <div><label for="partenza">Da</label><select id="partenza" name="partenza" required><option value="">Seleziona una stazione</option>
+                <?php foreach ($stazioni as $s): ?><option value="<?= (int) $s['IdStazione'] ?>" <?= (string) $partenza === (string) $s['IdStazione'] ? 'selected' : '' ?>><?= h($s['NomeStazione']) ?></option><?php endforeach; ?>
+            </select></div>
+            <div><label for="arrivo">A</label><select id="arrivo" name="arrivo" required><option value="">Seleziona una stazione</option>
+                <?php foreach ($stazioni as $s): ?><option value="<?= (int) $s['IdStazione'] ?>" <?= (string) $arrivo === (string) $s['IdStazione'] ? 'selected' : '' ?>><?= h($s['NomeStazione']) ?></option><?php endforeach; ?>
+            </select></div>
+        </div>
+        <p><button type="submit">Cerca corse</button></p>
+    </form>
+</div>
+<?php if ($ricercaEseguita): ?>
+    <?php if ($corse): ?><div class="panel"><table><thead><tr><th>Convoglio</th><th>Data</th><th>Partenza</th><th>Arrivo</th><th>Durata</th><th></th></tr></thead><tbody>
+        <?php foreach ($corse as $corsa): ?>
+            <?php $durata = (strtotime($corsa['OraArrivoPrevista']) - strtotime($corsa['OraPartenzaPrevista'])) / 60; ?>
+            <tr><td><?= h($corsa['NomeConvoglio']) ?></td><td><?= h($corsa['DataCorsa']) ?></td>
+                <td><?= h($corsa['StazionePartenza']) ?> · <?= h(substr($corsa['OraPartenzaPrevista'], 0, 5)) ?></td>
+                <td><?= h($corsa['StazioneArrivo']) ?> · <?= h(substr($corsa['OraArrivoPrevista'], 0, 5)) ?></td>
+                <td><?= max(0, (int) $durata) ?> min</td>
+                <td><a class="button" href="?action=prenota&idCorsa=<?= (int) $corsa['IdCorsa'] ?>">Scegli posto</a></td></tr>
+        <?php endforeach; ?>
+    </tbody></table></div><?php else: ?>
+        <p class="notice">Non risultano corse acquistabili per la tratta e la data selezionate.</p>
+    <?php endif; ?>
+<?php endif; ?>
+<p class="muted">Tariffa: 1,00 € per km percorso. L’orario pubblicato considera una velocità media di 50 km/h.</p>

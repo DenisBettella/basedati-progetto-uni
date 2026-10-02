@@ -11,7 +11,7 @@
             <?php if (getenv('PAYMENT_MODE') === 'demo'): ?>
                 <div class="actions"><a class="button secondary" href="?action=modifica&id=<?= (int) $b['IdBiglietto'] ?>">Modifica</a>
                 <form method="post" action="?action=annulla" class="inline" onsubmit="return confirm('Annullare il biglietto e liberare il posto?')">
-                    <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $b['IdBiglietto'] ?>">
+                    <?= campo_csrf() ?><input type="hidden" name="id" value="<?= (int) $b['IdBiglietto'] ?>">
                     <button class="danger" type="submit">Annulla</button>
                 </form></div>
             <?php else: ?><span class="muted">Gateway di pagamento non configurato</span><?php endif; ?>

@@ -3,13 +3,14 @@ declare(strict_types=1);
 
 class Biglietto
 {
-    private PDO $conn;
+    private PDO $connessione;
 
-    public function __construct(PDO $conn)
+    public function __construct(PDO $connessione)
     {
-        $this->conn = $conn;
+        $this->connessione = $connessione;
     }
 
+    // Regola: lo stesso posto viene occupato su tutte le sub-tratte del viaggio, in un'unica transazione.
     public function acquistaBiglietto(
         int $idUtente,
         int $idCorsa,
@@ -18,9 +19,9 @@ class Biglietto
         string $matricolaRotabile,
         int $numeroPosto
     ): int {
-        $this->conn->beginTransaction();
+        $this->connessione->beginTransaction();
         try {
-            $ticketId = $this->creaPrenotazione(
+            $idBiglietto = $this->creaPrenotazione(
                 $idUtente,
                 $idCorsa,
                 $idPartenza,
@@ -28,14 +29,15 @@ class Biglietto
                 $matricolaRotabile,
                 $numeroPosto
             );
-            $this->conn->commit();
-            return $ticketId;
-        } catch (Throwable $error) {
-            $this->conn->rollBack();
-            throw $error;
+            $this->connessione->commit();
+            return $idBiglietto;
+        } catch (Throwable $errore) {
+            $this->connessione->rollBack();
+            throw $errore;
         }
     }
 
+    // Regola: si cambia solo il posto, non la tratta; il vecchio posto è liberato solo se il nuovo è disponibile.
     public function modificaBiglietto(
         int $idBiglietto,
         int $idUtente,
@@ -48,86 +50,87 @@ class Biglietto
         if (getenv('PAYMENT_MODE') !== 'demo') {
             throw new RuntimeException('Il gateway di pagamento non è configurato per ricalcolare prenotazioni.');
         }
-        $this->conn->beginTransaction();
+        $this->connessione->beginTransaction();
         try {
-            $lock = $this->conn->prepare(
+            $blocco = $this->connessione->prepare(
                 "SELECT b.IdBiglietto FROM BIGLIETTO b JOIN CORSA c ON c.IdCorsa = b.IdCorsa
                  WHERE b.IdBiglietto = :id AND b.IdUtente = :utente AND b.StatoPagamento = 'Confermato'
                    AND c.DataCorsa >= CURRENT_DATE
                  FOR UPDATE"
             );
-            $lock->execute([':id' => $idBiglietto, ':utente' => $idUtente]);
-            if (!$lock->fetch()) {
+            $blocco->execute([':id' => $idBiglietto, ':utente' => $idUtente]);
+            if (!$blocco->fetch()) {
                 throw new RuntimeException('Biglietto non trovato o non più modificabile.');
             }
-            $this->conn->prepare('DELETE FROM OCCUPAZIONE_POSTO WHERE IdBiglietto = :id')
+            $this->connessione->prepare('DELETE FROM OCCUPAZIONE_POSTO WHERE IdBiglietto = :id')
                 ->execute([':id' => $idBiglietto]);
 
-            $details = $this->convalidaDisponibilita(
+            $dettagli = $this->convalidaDisponibilita(
                 $idCorsa,
                 $idPartenza,
                 $idArrivo,
                 $matricolaRotabile,
                 $numeroPosto
             );
-            $fare = $this->calcolaImporto($details['KmPartenza'], $details['KmArrivo']);
-            $update = $this->conn->prepare(
+            $tariffa = $this->calcolaImporto($dettagli['KmPartenza'], $dettagli['KmArrivo']);
+            $aggiorna = $this->connessione->prepare(
                 'UPDATE BIGLIETTO SET IdCorsa = :corsa, IdStazionePartenza = :partenza,
                  IdStazioneArrivo = :arrivo, Importo = :importo WHERE IdBiglietto = :id'
             );
-            $update->execute([
+            $aggiorna->execute([
                 ':corsa' => $idCorsa,
                 ':partenza' => $idPartenza,
                 ':arrivo' => $idArrivo,
-                ':importo' => $fare,
+                ':importo' => $tariffa,
                 ':id' => $idBiglietto,
             ]);
             $this->inserisciOccupazioni(
                 $idBiglietto,
                 $idCorsa,
-                $details['segments'],
+                $dettagli['subTratte'],
                 $matricolaRotabile,
                 $numeroPosto
             );
-            $this->conn->commit();
-        } catch (Throwable $error) {
-            $this->conn->rollBack();
-            throw $error;
+            $this->connessione->commit();
+        } catch (Throwable $errore) {
+            $this->connessione->rollBack();
+            throw $errore;
         }
     }
 
+    // Regola: l'annullamento libera i posti su tutte le sub-tratte e conserva il biglietto in storico.
     public function cancellaBiglietto(int $idBiglietto, int $idUtente): void
     {
         if (getenv('PAYMENT_MODE') !== 'demo') {
             throw new RuntimeException('Il gateway di pagamento non è configurato per elaborare rimborsi.');
         }
-        $this->conn->beginTransaction();
+        $this->connessione->beginTransaction();
         try {
-            $lock = $this->conn->prepare(
+            $blocco = $this->connessione->prepare(
                 "SELECT b.IdBiglietto FROM BIGLIETTO b JOIN CORSA c ON c.IdCorsa = b.IdCorsa
                  WHERE b.IdBiglietto = :id AND b.IdUtente = :utente AND b.StatoPagamento = 'Confermato'
                    AND c.DataCorsa >= CURRENT_DATE
                  FOR UPDATE"
             );
-            $lock->execute([':id' => $idBiglietto, ':utente' => $idUtente]);
-            if (!$lock->fetch()) {
+            $blocco->execute([':id' => $idBiglietto, ':utente' => $idUtente]);
+            if (!$blocco->fetch()) {
                 throw new RuntimeException('Biglietto non trovato o già annullato.');
             }
-            $this->conn->prepare('DELETE FROM OCCUPAZIONE_POSTO WHERE IdBiglietto = :id')
+            $this->connessione->prepare('DELETE FROM OCCUPAZIONE_POSTO WHERE IdBiglietto = :id')
                 ->execute([':id' => $idBiglietto]);
-            $this->conn->prepare(
+            $this->connessione->prepare(
                 "UPDATE BIGLIETTO SET StatoPagamento = 'Annullato' WHERE IdBiglietto = :id"
             )->execute([':id' => $idBiglietto]);
-            $this->conn->commit();
-        } catch (Throwable $error) {
-            $this->conn->rollBack();
-            throw $error;
+            $this->connessione->commit();
+        } catch (Throwable $errore) {
+            $this->connessione->rollBack();
+            throw $errore;
         }
     }
 
-    public function getStorico(int $idUtente): array
+    public function storicoBiglietti(int $idUtente): array
     {
-        $stmt = $this->conn->prepare(
+        $istruzione = $this->connessione->prepare(
             'SELECT b.*, c.DataCorsa, c.StatoCorsa, cv.Denominazione AS NomeConvoglio,
                     sp.NomeStazione AS StazionePartenza, sa.NomeStazione AS StazioneArrivo,
                     MIN(op.MatricolaRotabile) AS MatricolaRotabile,
@@ -141,13 +144,13 @@ class Biglietto
              WHERE b.IdUtente = :utente
              GROUP BY b.IdBiglietto ORDER BY b.DataEmissione DESC'
         );
-        $stmt->execute([':utente' => $idUtente]);
-        return $stmt->fetchAll();
+        $istruzione->execute([':utente' => $idUtente]);
+        return $istruzione->fetchAll();
     }
 
-    public function getPerModifica(int $idBiglietto, int $idUtente): ?array
+    public function bigliettoPerModifica(int $idBiglietto, int $idUtente): ?array
     {
-        $stmt = $this->conn->prepare(
+        $istruzione = $this->connessione->prepare(
             "SELECT b.*, op.MatricolaRotabile, op.NumeroPosto
              FROM BIGLIETTO b
              LEFT JOIN OCCUPAZIONE_POSTO op ON op.IdBiglietto = b.IdBiglietto
@@ -155,9 +158,9 @@ class Biglietto
                AND b.StatoPagamento = 'Confermato'
              ORDER BY op.IdOccupazione LIMIT 1"
         );
-        $stmt->execute([':id' => $idBiglietto, ':utente' => $idUtente]);
-        $ticket = $stmt->fetch();
-        return $ticket ?: null;
+        $istruzione->execute([':id' => $idBiglietto, ':utente' => $idUtente]);
+        $biglietto = $istruzione->fetch();
+        return $biglietto ?: null;
     }
 
     private function creaPrenotazione(
@@ -171,38 +174,39 @@ class Biglietto
         if (getenv('PAYMENT_MODE') !== 'demo') {
             throw new RuntimeException('Il gateway di pagamento Pay Steam non è configurato: la prenotazione non è stata completata.');
         }
-        $details = $this->convalidaDisponibilita(
+        $dettagli = $this->convalidaDisponibilita(
             $idCorsa,
             $idPartenza,
             $idArrivo,
             $matricolaRotabile,
             $numeroPosto
         );
-        $fare = $this->calcolaImporto($details['KmPartenza'], $details['KmArrivo']);
-        $insert = $this->conn->prepare(
+        $tariffa = $this->calcolaImporto($dettagli['KmPartenza'], $dettagli['KmArrivo']);
+        $inserimento = $this->connessione->prepare(
             "INSERT INTO BIGLIETTO
              (Importo, StatoPagamento, CodTransazione, IdUtente, IdCorsa, IdStazionePartenza, IdStazioneArrivo)
              VALUES (:importo, 'Confermato', :transazione, :utente, :corsa, :partenza, :arrivo)"
         );
-        $insert->execute([
-            ':importo' => $fare,
+        $inserimento->execute([
+            ':importo' => $tariffa,
             ':transazione' => 'DEMO-' . bin2hex(random_bytes(12)),
             ':utente' => $idUtente,
             ':corsa' => $idCorsa,
             ':partenza' => $idPartenza,
             ':arrivo' => $idArrivo,
         ]);
-        $ticketId = (int) $this->conn->lastInsertId();
+        $idBiglietto = (int) $this->connessione->lastInsertId();
         $this->inserisciOccupazioni(
-            $ticketId,
+            $idBiglietto,
             $idCorsa,
-            $details['segments'],
+            $dettagli['subTratte'],
             $matricolaRotabile,
             $numeroPosto
         );
-        return $ticketId;
+        return $idBiglietto;
     }
 
+    // Regola: un posto è libero solo se nessuna sub-tratta richiesta è occupata da un altro biglietto valido.
     private function convalidaDisponibilita(
         int $idCorsa,
         int $idPartenza,
@@ -210,19 +214,19 @@ class Biglietto
         string $matricolaRotabile,
         int $numeroPosto
     ): array {
-        $run = $this->conn->prepare(
+        $corsa = $this->connessione->prepare(
             "SELECT DataCorsa FROM CORSA WHERE IdCorsa = :id AND StatoCorsa = 'Programmata'
              AND DataCorsa >= CURRENT_DATE FOR UPDATE"
         );
-        $run->execute([':id' => $idCorsa]);
-        if (!$run->fetch()) {
+        $corsa->execute([':id' => $idCorsa]);
+        if (!$corsa->fetch()) {
             throw new RuntimeException('La corsa non è più acquistabile.');
         }
 
-        $routeModel = new Corsa($this->conn);
-        $segments = $routeModel->getSubTratte($idCorsa, $idPartenza, $idArrivo);
+        $corsaModel = new Corsa($this->connessione);
+        $subTratte = $corsaModel->subTrattePercorso($idCorsa, $idPartenza, $idArrivo);
 
-        $seatLock = $this->conn->prepare(
+        $bloccoPosto = $this->connessione->prepare(
             "SELECT p.MatricolaRotabile, s1.KmProgressivo AS KmPartenza, s2.KmProgressivo AS KmArrivo
              FROM POSTO p
              JOIN COMPOSIZIONE comp ON comp.MatricolaRotabile = p.MatricolaRotabile
@@ -232,62 +236,64 @@ class Biglietto
              WHERE c.IdCorsa = :corsa AND p.MatricolaRotabile = :matricola AND p.NumeroPosto = :posto
              FOR UPDATE"
         );
-        $seatLock->execute([
+        $bloccoPosto->execute([
             ':partenza' => $idPartenza,
             ':arrivo' => $idArrivo,
             ':corsa' => $idCorsa,
             ':matricola' => $matricolaRotabile,
             ':posto' => $numeroPosto,
         ]);
-        $seat = $seatLock->fetch();
-        if (!$seat) {
+        $posto = $bloccoPosto->fetch();
+        if (!$posto) {
             throw new RuntimeException('Il posto selezionato non appartiene al convoglio della corsa.');
         }
-        $type = $this->conn->prepare(
+        $tipo = $this->connessione->prepare(
             "SELECT Tipologia FROM MATERIALE_ROTABILE WHERE Matricola = :matricola"
         );
-        $type->execute([':matricola' => $matricolaRotabile]);
-        if ($type->fetchColumn() === 'Locomotiva') {
+        $tipo->execute([':matricola' => $matricolaRotabile]);
+        if ($tipo->fetchColumn() === 'Locomotiva') {
             throw new RuntimeException('Non è possibile prenotare un posto su una locomotiva.');
         }
 
-        $placeholders = implode(',', array_fill(0, count($segments), '?'));
-        $busy = $this->conn->prepare(
+        $segnaposto = implode(',', array_fill(0, count($subTratte), '?'));
+        $occupati = $this->connessione->prepare(
             "SELECT COUNT(*) FROM OCCUPAZIONE_POSTO
-             WHERE IdCorsa = ? AND IdSubTratta IN ($placeholders)
+             WHERE IdCorsa = ? AND IdSubTratta IN ($segnaposto)
                AND MatricolaRotabile = ? AND NumeroPosto = ? AND Stato = 'Confermato'"
         );
-        $busy->execute(array_merge([$idCorsa], $segments, [$matricolaRotabile, $numeroPosto]));
-        if ((int) $busy->fetchColumn() > 0) {
+        $occupati->execute(array_merge([$idCorsa], $subTratte, [$matricolaRotabile, $numeroPosto]));
+        if ((int) $occupati->fetchColumn() > 0) {
             throw new RuntimeException('Il posto selezionato non è disponibile per tutto il percorso.');
         }
-        $seat['segments'] = $segments;
-        return $seat;
+        $posto['subTratte'] = $subTratte;
+        return $posto;
     }
 
+    // Una riga di OCCUPAZIONE_POSTO per ogni sub-tratta percorsa: la chiave unica impedisce doppie vendite.
     private function inserisciOccupazioni(
-        int $ticketId,
-        int $runId,
-        array $segments,
+        int $idBiglietto,
+        int $idCorsa,
+        array $subTratte,
         string $matricolaRotabile,
         int $numeroPosto
     ): void {
-        $stmt = $this->conn->prepare(
+        $istruzione = $this->connessione->prepare(
             "INSERT INTO OCCUPAZIONE_POSTO
              (Stato, IdBiglietto, IdCorsa, IdSubTratta, MatricolaRotabile, NumeroPosto)
              VALUES ('Confermato', :biglietto, :corsa, :subtratta, :matricola, :posto)"
         );
-        foreach ($segments as $segmentId) {
-            $stmt->execute([
-                ':biglietto' => $ticketId,
-                ':corsa' => $runId,
-                ':subtratta' => $segmentId,
+        foreach ($subTratte as $idSubTratta) {
+            $istruzione->execute([
+                ':biglietto' => $idBiglietto,
+                ':corsa' => $idCorsa,
+                ':subtratta' => $idSubTratta,
                 ':matricola' => $matricolaRotabile,
                 ':posto' => $numeroPosto,
             ]);
         }
     }
 
+    // Importo = km percorsi × tariffa al km.
     private function calcolaImporto($kmPartenza, $kmArrivo): float
     {
         return round(abs((float) $kmPartenza - (float) $kmArrivo), 2);

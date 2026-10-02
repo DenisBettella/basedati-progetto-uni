@@ -22,10 +22,10 @@
     <?php if ($partenza && $arrivo && !$erroreDisponibilita): ?>
         <?php $km = abs((float) $kmPartenza - (float) $kmArrivo); ?>
         <p>Tariffa calcolata: <strong><?= number_format($km, 2, ',', '.') ?> €</strong> · <?= number_format($km, 2, ',', '.') ?> km.</p>
-        <?php if (current_user() && current_user()['Ruolo'] === 'Cliente'): ?>
+        <?php if (utente_corrente() && utente_corrente()['Ruolo'] === 'Cliente'): ?>
             <?php if ($posti): ?>
                 <form method="post" action="?action=acquista">
-                    <?= csrf_field() ?>
+                    <?= campo_csrf() ?>
                     <input type="hidden" name="idCorsa" value="<?= (int) $corsa['IdCorsa'] ?>">
                     <input type="hidden" name="partenza" value="<?= (int) $partenza ?>">
                     <input type="hidden" name="arrivo" value="<?= (int) $arrivo ?>">

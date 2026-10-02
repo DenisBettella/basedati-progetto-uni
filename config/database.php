@@ -1,8 +1,8 @@
 <?php
 class Database {
     private string $host;
-    private string $dbName;
-    private string $username;
+    private string $nomeDatabase;
+    private string $nomeUtente;
     private string $password;
 
     public function __construct()
@@ -13,7 +13,7 @@ class Database {
         $this->password = getenv('DB_PASSWORD') ?: '';
     }
 
-    public function getConnection(): PDO
+    public function ottieniConnessione(): PDO
     {
         return new PDO(
             "mysql:host={$this->host};dbname={$this->dbName};charset=utf8mb4",

@@ -3,21 +3,21 @@ declare(strict_types=1);
 
 class Corsa
 {
-    private PDO $conn;
+    private PDO $connessione;
 
-    public function __construct(PDO $conn)
+    public function __construct(PDO $connessione)
     {
-        $this->conn = $conn;
+        $this->connessione = $connessione;
     }
 
-    public function getStazioni(): array
+    public function elencoStazioni(): array
     {
-        return $this->conn->query(
+        return $this->connessione->query(
             'SELECT IdStazione, NomeStazione, KmProgressivo FROM STAZIONE ORDER BY KmProgressivo'
         )->fetchAll();
     }
 
-    public function getOrariRicerca(?int $idStazionePartenza, ?int $idStazioneArrivo, string $dataViaggio): array
+    public function cercaOrari(?int $idStazionePartenza, ?int $idStazioneArrivo, string $dataViaggio): array
     {
         $sql = "
             SELECT c.IdCorsa, c.DataCorsa, c.StatoCorsa, cv.Denominazione AS NomeConvoglio,
@@ -32,44 +32,44 @@ class Corsa
             JOIN STAZIONE sa ON sa.IdStazione = fa.IdStazione
             WHERE c.DataCorsa = :data AND c.StatoCorsa = 'Programmata'
         ";
-        $params = [':data' => $dataViaggio];
+        $parametri = [':data' => $dataViaggio];
         if ($idStazionePartenza !== null && $idStazioneArrivo !== null) {
             $sql .= ' AND fp.IdStazione = :partenza AND fa.IdStazione = :arrivo';
-            $params[':partenza'] = $idStazionePartenza;
-            $params[':arrivo'] = $idStazioneArrivo;
+            $parametri[':partenza'] = $idStazionePartenza;
+            $parametri[':arrivo'] = $idStazioneArrivo;
         }
         $sql .= ' ORDER BY fp.OraPartenzaPrevista';
-        $stmt = $this->conn->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchAll();
+        $istruzione = $this->connessione->prepare($sql);
+        $istruzione->execute($parametri);
+        return $istruzione->fetchAll();
     }
 
-    public function getCorsa(int $idCorsa): ?array
+    public function dettaglioCorsa(int $idCorsa): ?array
     {
-        $stmt = $this->conn->prepare(
+        $istruzione = $this->connessione->prepare(
             'SELECT c.*, cv.Denominazione AS NomeConvoglio
              FROM CORSA c JOIN CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
              WHERE c.IdCorsa = :id'
         );
-        $stmt->execute([':id' => $idCorsa]);
-        $run = $stmt->fetch();
-        return $run ?: null;
+        $istruzione->execute([':id' => $idCorsa]);
+        $corsa = $istruzione->fetch();
+        return $corsa ?: null;
     }
 
-    public function getFermate(int $idCorsa): array
+    public function fermateCorsa(int $idCorsa): array
     {
-        $stmt = $this->conn->prepare(
+        $istruzione = $this->connessione->prepare(
             'SELECT f.*, s.NomeStazione, s.KmProgressivo
              FROM FERMATA f JOIN STAZIONE s ON s.IdStazione = f.IdStazione
              WHERE f.IdCorsa = :id ORDER BY f.OrdineFermata'
         );
-        $stmt->execute([':id' => $idCorsa]);
-        return $stmt->fetchAll();
+        $istruzione->execute([':id' => $idCorsa]);
+        return $istruzione->fetchAll();
     }
 
-    public function getSubTratte(int $idCorsa, int $idPartenza, int $idArrivo): array
+    public function subTrattePercorso(int $idCorsa, int $idPartenza, int $idArrivo): array
     {
-        $stmt = $this->conn->prepare(
+        $istruzione = $this->connessione->prepare(
             'SELECT fp.OrdineFermata AS OrdinePartenza, fa.OrdineFermata AS OrdineArrivo,
                     sp.KmProgressivo AS KmPartenza, sa.KmProgressivo AS KmArrivo
              FROM FERMATA fp
@@ -79,34 +79,34 @@ class Corsa
              WHERE fp.IdCorsa = :id AND fp.IdStazione = :partenza
                AND fa.IdStazione = :arrivo AND fp.OrdineFermata < fa.OrdineFermata'
         );
-        $stmt->execute([':id' => $idCorsa, ':partenza' => $idPartenza, ':arrivo' => $idArrivo]);
-        $route = $stmt->fetch();
-        if (!$route) {
+        $istruzione->execute([':id' => $idCorsa, ':partenza' => $idPartenza, ':arrivo' => $idArrivo]);
+        $percorso = $istruzione->fetch();
+        if (!$percorso) {
             throw new RuntimeException('La corsa non ferma nelle stazioni selezionate, oppure la direzione non è valida.');
         }
 
-        $startKm = (float) $route['KmPartenza'];
-        $endKm = (float) $route['KmArrivo'];
-        $fromKm = min($startKm, $endKm);
-        $toKm = max($startKm, $endKm);
-        $segments = $this->conn->prepare(
+        $kmInizio = (float) $percorso['KmPartenza'];
+        $kmFine = (float) $percorso['KmArrivo'];
+        $kmDa = min($kmInizio, $kmFine);
+        $kmA = max($kmInizio, $kmFine);
+        $subTratte = $this->connessione->prepare(
             'SELECT IdSubTratta FROM SUB_TRATTA
              WHERE (SELECT KmProgressivo FROM STAZIONE WHERE IdStazione = IdStazionePartenza) >= :fromKm
                AND (SELECT KmProgressivo FROM STAZIONE WHERE IdStazione = IdStazioneArrivo) <= :toKm
              ORDER BY OrdineProgressivo'
         );
-        $segments->execute([':fromKm' => $fromKm, ':toKm' => $toKm]);
-        $ids = array_map('intval', $segments->fetchAll(PDO::FETCH_COLUMN));
+        $subTratte->execute([':fromKm' => $kmDa, ':toKm' => $kmA]);
+        $ids = array_map('intval', $subTratte->fetchAll(PDO::FETCH_COLUMN));
         if (!$ids) {
             throw new RuntimeException('Il percorso richiesto non contiene sub-tratte valide.');
         }
         return $ids;
     }
 
-    public function getPostiDisponibili(int $idCorsa, int $idPartenza, int $idArrivo): array
+    public function postiDisponibili(int $idCorsa, int $idPartenza, int $idArrivo): array
     {
-        $segments = $this->getSubTratte($idCorsa, $idPartenza, $idArrivo);
-        $placeholders = implode(',', array_fill(0, count($segments), '?'));
+        $subTratte = $this->subTrattePercorso($idCorsa, $idPartenza, $idArrivo);
+        $segnaposto = implode(',', array_fill(0, count($subTratte), '?'));
         $sql = "
             SELECT p.MatricolaRotabile, p.NumeroPosto
             FROM COMPOSIZIONE comp
@@ -119,21 +119,21 @@ class Corsa
               )
               AND NOT EXISTS (
                   SELECT 1 FROM OCCUPAZIONE_POSTO op
-                  WHERE op.IdCorsa = ? AND op.IdSubTratta IN ($placeholders)
+                  WHERE op.IdCorsa = ? AND op.IdSubTratta IN ($segnaposto)
                     AND op.MatricolaRotabile = p.MatricolaRotabile
                     AND op.NumeroPosto = p.NumeroPosto
                     AND op.Stato = 'Confermato'
               )
             ORDER BY comp.OrdineNelConvoglio, p.NumeroPosto
         ";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->execute(array_merge([$idCorsa, $idCorsa], $segments));
-        return $stmt->fetchAll();
+        $istruzione = $this->connessione->prepare($sql);
+        $istruzione->execute(array_merge([$idCorsa, $idCorsa], $subTratte));
+        return $istruzione->fetchAll();
     }
 
-    public function getConvogli(): array
+    public function elencoConvogli(): array
     {
-        return $this->conn->query(
+        return $this->connessione->query(
             "SELECT cv.CodConvoglio, cv.Denominazione, cv.Stato, cv.StazioneAttuale,
                     s.NomeStazione AS NomeStazione, GROUP_CONCAT(
                         CONCAT(comp.OrdineNelConvoglio, '. ', m.Matricola, ' — ', m.Denominazione)
@@ -147,9 +147,9 @@ class Corsa
         )->fetchAll();
     }
 
-    public function getInventario(): array
+    public function inventarioRotabili(): array
     {
-        return $this->conn->query(
+        return $this->connessione->query(
             'SELECT m.*, cv.Denominazione AS Convoglio, COUNT(p.NumeroPosto) AS PostiGenerati
              FROM MATERIALE_ROTABILE m
              LEFT JOIN COMPOSIZIONE comp ON comp.MatricolaRotabile = m.Matricola
@@ -159,9 +159,9 @@ class Corsa
         )->fetchAll();
     }
 
-    public function getCorseFuture(): array
+    public function corseFuture(): array
     {
-        return $this->conn->query(
+        return $this->connessione->query(
             "SELECT c.IdCorsa, c.DataCorsa, cv.Denominazione AS NomeConvoglio,
                     MIN(f.OraPartenzaPrevista) AS OraPartenzaPrevista,
                     MAX(f.OraArrivoPrevista) AS OraArrivoPrevista
@@ -174,76 +174,77 @@ class Corsa
 
     public function creaCorsa(int $convoglioId, int $gestoreId, string $data, string $ora, int $partenza, int $arrivo): int
     {
-        $ownsTransaction = !$this->conn->inTransaction();
-        if ($ownsTransaction) {
-            $this->conn->beginTransaction();
+        // Se la transazione è già aperta dal chiamante (es. approvazione richiesta) si usa quella.
+        $gestisceTransazione = !$this->connessione->inTransaction();
+        if ($gestisceTransazione) {
+            $this->connessione->beginTransaction();
         }
         try {
-            $newId = $this->scriviCorsa(null, $convoglioId, $gestoreId, $data, $ora, $partenza, $arrivo);
-            if ($ownsTransaction) {
-                $this->conn->commit();
+            $nuovoId = $this->scriviCorsa(null, $convoglioId, $gestoreId, $data, $ora, $partenza, $arrivo);
+            if ($gestisceTransazione) {
+                $this->connessione->commit();
             }
-            return $newId;
-        } catch (Throwable $error) {
-            if ($ownsTransaction && $this->conn->inTransaction()) {
-                $this->conn->rollBack();
+            return $nuovoId;
+        } catch (Throwable $errore) {
+            if ($gestisceTransazione && $this->connessione->inTransaction()) {
+                $this->connessione->rollBack();
             }
-            throw $error;
+            throw $errore;
         }
     }
 
     public function modificaCorsa(int $idCorsa, int $convoglioId, int $gestoreId, string $data, string $ora, int $partenza, int $arrivo): void
     {
-        $ownsTransaction = !$this->conn->inTransaction();
-        if ($ownsTransaction) {
-            $this->conn->beginTransaction();
+        $gestisceTransazione = !$this->connessione->inTransaction();
+        if ($gestisceTransazione) {
+            $this->connessione->beginTransaction();
         }
         try {
-            $lock = $this->conn->prepare(
+            $blocco = $this->connessione->prepare(
                 "SELECT IdCorsa FROM CORSA WHERE IdCorsa = :id AND StatoCorsa = 'Programmata' FOR UPDATE"
             );
-            $lock->execute([':id' => $idCorsa]);
-            if (!$lock->fetch()) {
+            $blocco->execute([':id' => $idCorsa]);
+            if (!$blocco->fetch()) {
                 throw new RuntimeException('La corsa non è modificabile.');
             }
-            $sold = $this->conn->prepare('SELECT COUNT(*) FROM BIGLIETTO WHERE IdCorsa = :id');
-            $sold->execute([':id' => $idCorsa]);
-            if ((int) $sold->fetchColumn() > 0) {
+            $venduti = $this->connessione->prepare('SELECT COUNT(*) FROM BIGLIETTO WHERE IdCorsa = :id');
+            $venduti->execute([':id' => $idCorsa]);
+            if ((int) $venduti->fetchColumn() > 0) {
                 throw new RuntimeException('La corsa ha biglietti confermati e non può essere modificata.');
             }
-            $this->conn->prepare('DELETE FROM FERMATA WHERE IdCorsa = :id')->execute([':id' => $idCorsa]);
-            $this->conn->prepare('DELETE FROM PERCORRENZA WHERE IdCorsa = :id')->execute([':id' => $idCorsa]);
+            $this->connessione->prepare('DELETE FROM FERMATA WHERE IdCorsa = :id')->execute([':id' => $idCorsa]);
+            $this->connessione->prepare('DELETE FROM PERCORRENZA WHERE IdCorsa = :id')->execute([':id' => $idCorsa]);
             $this->scriviCorsa($idCorsa, $convoglioId, $gestoreId, $data, $ora, $partenza, $arrivo);
-            if ($ownsTransaction) {
-                $this->conn->commit();
+            if ($gestisceTransazione) {
+                $this->connessione->commit();
             }
-        } catch (Throwable $error) {
-            if ($ownsTransaction && $this->conn->inTransaction()) {
-                $this->conn->rollBack();
+        } catch (Throwable $errore) {
+            if ($gestisceTransazione && $this->connessione->inTransaction()) {
+                $this->connessione->rollBack();
             }
-            throw $error;
+            throw $errore;
         }
     }
 
     public function eliminaCorsa(int $idCorsa): void
     {
-        $stmt = $this->conn->prepare(
+        $istruzione = $this->connessione->prepare(
             'SELECT c.StatoCorsa, COUNT(b.IdBiglietto) AS Biglietti
              FROM CORSA c LEFT JOIN BIGLIETTO b ON b.IdCorsa = c.IdCorsa
              WHERE c.IdCorsa = :id GROUP BY c.IdCorsa'
         );
-        $stmt->execute([':id' => $idCorsa]);
-        $run = $stmt->fetch();
-        if (!$run || $run['StatoCorsa'] !== 'Programmata' || (int) $run['Biglietti'] > 0) {
+        $istruzione->execute([':id' => $idCorsa]);
+        $corsa = $istruzione->fetch();
+        if (!$corsa || $corsa['StatoCorsa'] !== 'Programmata' || (int) $corsa['Biglietti'] > 0) {
             throw new RuntimeException('È possibile eliminare solo corse programmate senza biglietti associati.');
         }
-        $delete = $this->conn->prepare('DELETE FROM CORSA WHERE IdCorsa = :id');
-        $delete->execute([':id' => $idCorsa]);
+        $elimina = $this->connessione->prepare('DELETE FROM CORSA WHERE IdCorsa = :id');
+        $elimina->execute([':id' => $idCorsa]);
     }
 
     public function sopprimiCorsaVuota(int $idCorsa): void
     {
-        $stmt = $this->conn->prepare(
+        $istruzione = $this->connessione->prepare(
             "UPDATE CORSA c SET StatoCorsa = 'Soppressa'
              WHERE c.IdCorsa = :id AND c.StatoCorsa = 'Programmata' AND c.DataCorsa >= CURRENT_DATE
                AND NOT EXISTS (
@@ -251,25 +252,27 @@ class Corsa
                      AND b.StatoPagamento = 'Confermato'
                )"
         );
-        $stmt->execute([':id' => $idCorsa, ':id2' => $idCorsa]);
-        if ($stmt->rowCount() !== 1) {
+        $istruzione->execute([':id' => $idCorsa, ':id2' => $idCorsa]);
+        if ($istruzione->rowCount() !== 1) {
             throw new RuntimeException('La corsa ha già vendite oppure non è più programmata.');
         }
     }
 
+    // Crea (o aggiorna, se $idCorsa è valorizzato) una corsa completa di fermate e sub-tratte impegnate.
+    // Va chiamato dentro una transazione perché esegue più scritture dipendenti tra loro.
     private function scriviCorsa(?int $idCorsa, int $convoglioId, int $gestoreId, string $data, string $ora, int $partenza, int $arrivo): int
     {
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $data);
-        $departure = DateTimeImmutable::createFromFormat('!H:i', $ora);
-        if (!$date || $date->format('Y-m-d') !== $data || $date < new DateTimeImmutable('today')
-            || !$departure || $departure->format('H:i') !== $ora) {
+        $giorno = DateTimeImmutable::createFromFormat('!Y-m-d', $data);
+        $orario = DateTimeImmutable::createFromFormat('!H:i', $ora);
+        if (!$giorno || $giorno->format('Y-m-d') !== $data || $giorno < new DateTimeImmutable('today')
+            || !$orario || $orario->format('H:i') !== $ora) {
             throw new RuntimeException('Data o ora non valida: la corsa deve essere futura e l’orario nel formato HH:MM.');
         }
         if ($partenza === $arrivo) {
             throw new RuntimeException('Partenza e arrivo devono essere stazioni diverse.');
         }
 
-        $convoglio = $this->conn->prepare(
+        $convoglio = $this->connessione->prepare(
             "SELECT CodConvoglio FROM CONVOGLIO
              WHERE CodConvoglio = :id AND Stato <> 'InManutenzione' FOR UPDATE"
         );
@@ -279,178 +282,200 @@ class Corsa
         }
         $this->verificaComposizione($convoglioId);
 
-        $stations = $this->getStazioni();
-        $byId = [];
-        foreach ($stations as $station) {
-            $byId[(int) $station['IdStazione']] = $station;
-        }
-        if (!isset($byId[$partenza], $byId[$arrivo])) {
-            throw new RuntimeException('Seleziona stazioni valide.');
-        }
-        $ascending = (float) $byId[$partenza]['KmProgressivo'] < (float) $byId[$arrivo]['KmProgressivo'];
-        $route = array_values(array_filter($stations, static function (array $station) use ($byId, $partenza, $arrivo): bool {
-            $km = (float) $station['KmProgressivo'];
-            return $km >= min((float) $byId[$partenza]['KmProgressivo'], (float) $byId[$arrivo]['KmProgressivo'])
-                && $km <= max((float) $byId[$partenza]['KmProgressivo'], (float) $byId[$arrivo]['KmProgressivo']);
-        }));
-        if (!$ascending) {
-            $route = array_reverse($route);
-        }
-        $routeIds = array_map(static fn(array $station): int => (int) $station['IdStazione'], $route);
-        if (reset($routeIds) !== $partenza || end($routeIds) !== $arrivo) {
-            throw new RuntimeException('Percorso stazione non valido.');
-        }
-        $scheduledStart = $date->setTime((int) $departure->format('H'), (int) $departure->format('i'))
-            ->format('Y-m-d H:i:s');
-        $this->verificaPosizioneConvoglio($convoglioId, $idCorsa, $partenza, $scheduledStart);
+        $percorso = $this->calcolaPercorso($partenza, $arrivo);
+        $inizio = $giorno->setTime((int) $orario->format('H'), (int) $orario->format('i'));
+        $this->verificaPosizioneConvoglio($convoglioId, $idCorsa, $partenza, $inizio->format('Y-m-d H:i:s'));
 
-        if ($idCorsa === null) {
-            $insert = $this->conn->prepare(
-                "INSERT INTO CORSA (DataCorsa, StatoCorsa, CodConvoglio, IdUtenteGestore)
-                 VALUES (:data, 'Programmata', :convoglio, :gestore)"
-            );
-            $insert->execute([':data' => $data, ':convoglio' => $convoglioId, ':gestore' => $gestoreId]);
-            $idCorsa = (int) $this->conn->lastInsertId();
-        } else {
-            $update = $this->conn->prepare(
-                'UPDATE CORSA SET DataCorsa = :data, CodConvoglio = :convoglio, IdUtenteGestore = :gestore
-                 WHERE IdCorsa = :id'
-            );
-            $update->execute([':data' => $data, ':convoglio' => $convoglioId, ':gestore' => $gestoreId, ':id' => $idCorsa]);
-        }
-
-        $clock = $date->setTime((int) $departure->format('H'), (int) $departure->format('i'));
-        $stopInsert = $this->conn->prepare(
-            'INSERT INTO FERMATA (IdCorsa, IdStazione, OrdineFermata, OraArrivoPrevista, OraPartenzaPrevista)
-             VALUES (:corsa, :stazione, :ordine, :arrivo, :partenza)'
-        );
-        $segmentInsert = $this->conn->prepare(
-            'INSERT INTO PERCORRENZA (IdCorsa, IdSubTratta, OraInizioImpegno, OraFineImpegno)
-             VALUES (:corsa, :subtratta, :inizio, :fine)'
-        );
-        $subroute = $this->conn->prepare(
-            'SELECT IdSubTratta FROM SUB_TRATTA WHERE IdStazionePartenza = :a1 AND IdStazioneArrivo = :b1
-             UNION SELECT IdSubTratta FROM SUB_TRATTA WHERE IdStazionePartenza = :b2 AND IdStazioneArrivo = :a2'
-        );
-
-        foreach ($route as $index => $station) {
-            $arrival = $index === 0 ? null : $clock->format('H:i:s');
-            $departureTime = $index === count($route) - 1 ? null : $clock->format('H:i:s');
-            $stopInsert->execute([
-                ':corsa' => $idCorsa,
-                ':stazione' => (int) $station['IdStazione'],
-                ':ordine' => $index + 1,
-                ':arrivo' => $arrival,
-                ':partenza' => $departureTime,
-            ]);
-            if ($index === count($route) - 1) {
-                continue;
-            }
-            $next = $route[$index + 1];
-            $distance = abs((float) $station['KmProgressivo'] - (float) $next['KmProgressivo']);
-            $minutes = max(1, (int) ceil($distance / 50 * 60));
-            $nextClock = $clock->modify('+' . $minutes . ' minutes');
-            if ($nextClock->format('Y-m-d') !== $date->format('Y-m-d')) {
-                throw new RuntimeException('La corsa supera la mezzanotte; scegli un orario di partenza precedente.');
-            }
-            $subroute->execute([
-                ':a1' => (int) $station['IdStazione'],
-                ':b1' => (int) $next['IdStazione'],
-                ':b2' => (int) $next['IdStazione'],
-                ':a2' => (int) $station['IdStazione'],
-            ]);
-            $subrouteId = $subroute->fetchColumn();
-            if (!$subrouteId) {
-                throw new RuntimeException('Manca una sub-tratta tra due stazioni consecutive.');
-            }
-            $startAt = $clock->format('Y-m-d H:i:s');
-            $endAt = $nextClock->format('Y-m-d H:i:s');
-            $segmentLock = $this->conn->prepare(
-                'SELECT IdSubTratta FROM SUB_TRATTA WHERE IdSubTratta = :id FOR UPDATE'
-            );
-            $segmentLock->execute([':id' => (int) $subrouteId]);
-            $segmentLock->fetchColumn();
-            $this->verificaConflitti((int) $idCorsa, $convoglioId, (int) $subrouteId, $startAt, $endAt);
-            $segmentInsert->execute([
-                ':corsa' => $idCorsa,
-                ':subtratta' => (int) $subrouteId,
-                ':inizio' => $startAt,
-                ':fine' => $endAt,
-            ]);
-            $clock = $nextClock;
-        }
-        $this->verificaProssimaPosizione(
-            $convoglioId,
-            $idCorsa,
-            (int) end($routeIds),
-            $clock->format('Y-m-d H:i:s')
-        );
+        $idCorsa = $this->salvaCorsa($idCorsa, $convoglioId, $gestoreId, $data);
+        $fine = $this->salvaFermateEPercorrenze($idCorsa, $convoglioId, $percorso, $inizio);
+        $this->verificaProssimaPosizione($convoglioId, $idCorsa, $arrivo, $fine->format('Y-m-d H:i:s'));
         return $idCorsa;
     }
 
+    // Restituisce le stazioni da toccare, in ordine di marcia, dalla partenza all'arrivo
+    // (linea unica: tutte le stazioni comprese tra i due chilometri, in avanti o indietro).
+    private function calcolaPercorso(int $partenza, int $arrivo): array
+    {
+        $stazioni = $this->elencoStazioni();
+        $perId = [];
+        foreach ($stazioni as $stazione) {
+            $perId[(int) $stazione['IdStazione']] = $stazione;
+        }
+        if (!isset($perId[$partenza], $perId[$arrivo])) {
+            throw new RuntimeException('Seleziona stazioni valide.');
+        }
+        $kmPartenza = (float) $perId[$partenza]['KmProgressivo'];
+        $kmArrivo = (float) $perId[$arrivo]['KmProgressivo'];
+        $percorso = array_values(array_filter(
+            $stazioni,
+            static function (array $stazione) use ($kmPartenza, $kmArrivo): bool {
+                $km = (float) $stazione['KmProgressivo'];
+                return $km >= min($kmPartenza, $kmArrivo) && $km <= max($kmPartenza, $kmArrivo);
+            }
+        ));
+        if ($kmPartenza > $kmArrivo) {
+            $percorso = array_reverse($percorso);
+        }
+        return $percorso;
+    }
+
+    // Inserisce la corsa (o ne aggiorna i dati) e restituisce il suo identificativo.
+    private function salvaCorsa(?int $idCorsa, int $convoglioId, int $gestoreId, string $data): int
+    {
+        if ($idCorsa === null) {
+            $inserimento = $this->connessione->prepare(
+                "INSERT INTO CORSA (DataCorsa, StatoCorsa, CodConvoglio, IdUtenteGestore)
+                 VALUES (:data, 'Programmata', :convoglio, :gestore)"
+            );
+            $inserimento->execute([':data' => $data, ':convoglio' => $convoglioId, ':gestore' => $gestoreId]);
+            return (int) $this->connessione->lastInsertId();
+        }
+        $aggiorna = $this->connessione->prepare(
+            'UPDATE CORSA SET DataCorsa = :data, CodConvoglio = :convoglio, IdUtenteGestore = :gestore
+             WHERE IdCorsa = :id'
+        );
+        $aggiorna->execute([':data' => $data, ':convoglio' => $convoglioId, ':gestore' => $gestoreId, ':id' => $idCorsa]);
+        return $idCorsa;
+    }
+
+    // Scrive una FERMATA per ogni stazione e una PERCORRENZA per ogni sub-tratta attraversata.
+    // Gli orari si stimano a 50 km/h; prima di ogni impegno si verifica che binario e convoglio siano liberi.
+    // Restituisce l'istante di arrivo all'ultima stazione.
+    private function salvaFermateEPercorrenze(int $idCorsa, int $convoglioId, array $percorso, DateTimeImmutable $inizio): DateTimeImmutable
+    {
+        $inserisciFermata = $this->connessione->prepare(
+            'INSERT INTO FERMATA (IdCorsa, IdStazione, OrdineFermata, OraArrivoPrevista, OraPartenzaPrevista)
+             VALUES (:corsa, :stazione, :ordine, :arrivo, :partenza)'
+        );
+        $inserisciPercorrenza = $this->connessione->prepare(
+            'INSERT INTO PERCORRENZA (IdCorsa, IdSubTratta, OraInizioImpegno, OraFineImpegno)
+             VALUES (:corsa, :subtratta, :inizio, :fine)'
+        );
+        $cercaSubTratta = $this->connessione->prepare(
+            'SELECT IdSubTratta FROM SUB_TRATTA WHERE IdStazionePartenza = :a1 AND IdStazioneArrivo = :b1
+             UNION SELECT IdSubTratta FROM SUB_TRATTA WHERE IdStazionePartenza = :b2 AND IdStazioneArrivo = :a2'
+        );
+        $bloccaSubTratta = $this->connessione->prepare(
+            'SELECT IdSubTratta FROM SUB_TRATTA WHERE IdSubTratta = :id FOR UPDATE'
+        );
+
+        $ultimo = count($percorso) - 1;
+        $orologio = $inizio;
+        foreach ($percorso as $indice => $stazione) {
+            $inserisciFermata->execute([
+                ':corsa' => $idCorsa,
+                ':stazione' => (int) $stazione['IdStazione'],
+                ':ordine' => $indice + 1,
+                ':arrivo' => $indice === 0 ? null : $orologio->format('H:i:s'),
+                ':partenza' => $indice === $ultimo ? null : $orologio->format('H:i:s'),
+            ]);
+            if ($indice === $ultimo) {
+                break;
+            }
+
+            $successiva = $percorso[$indice + 1];
+            $distanza = abs((float) $stazione['KmProgressivo'] - (float) $successiva['KmProgressivo']);
+            $minuti = max(1, (int) ceil($distanza / 50 * 60));
+            $orologioSuccessivo = $orologio->modify('+' . $minuti . ' minutes');
+            if ($orologioSuccessivo->format('Y-m-d') !== $inizio->format('Y-m-d')) {
+                throw new RuntimeException('La corsa supera la mezzanotte; scegli un orario di partenza precedente.');
+            }
+
+            $cercaSubTratta->execute([
+                ':a1' => (int) $stazione['IdStazione'],
+                ':b1' => (int) $successiva['IdStazione'],
+                ':b2' => (int) $successiva['IdStazione'],
+                ':a2' => (int) $stazione['IdStazione'],
+            ]);
+            $idSubTratta = (int) $cercaSubTratta->fetchColumn();
+            if (!$idSubTratta) {
+                throw new RuntimeException('Manca una sub-tratta tra due stazioni consecutive.');
+            }
+
+            // Il blocco sulla sub-tratta serializza le corse concorrenti sullo stesso binario.
+            $bloccaSubTratta->execute([':id' => $idSubTratta]);
+            $bloccaSubTratta->fetchColumn();
+            $istanteInizio = $orologio->format('Y-m-d H:i:s');
+            $istanteFine = $orologioSuccessivo->format('Y-m-d H:i:s');
+            $this->verificaConflitti($idCorsa, $convoglioId, $idSubTratta, $istanteInizio, $istanteFine);
+            $inserisciPercorrenza->execute([
+                ':corsa' => $idCorsa,
+                ':subtratta' => $idSubTratta,
+                ':inizio' => $istanteInizio,
+                ':fine' => $istanteFine,
+            ]);
+            $orologio = $orologioSuccessivo;
+        }
+        return $orologio;
+    }
+
+    // Regola: un convoglio può marciare solo con una locomotiva più almeno una carrozza/bagagliaio,
+    // oppure con una sola automotrice (autonoma).
     private function verificaComposizione(int $convoglioId): void
     {
-        $stmt = $this->conn->prepare(
+        $istruzione = $this->connessione->prepare(
             "SELECT SUM(m.Tipologia = 'Locomotiva') AS Locomotive,
-                    SUM(m.Tipologia = 'Automotrice') AS Automotrici,
-                    SUM(m.Tipologia <> 'Locomotiva') AS Passeggeri
+                    SUM(m.Tipologia = 'Automotrice') AS Automotrici
              FROM COMPOSIZIONE comp JOIN MATERIALE_ROTABILE m ON m.Matricola = comp.MatricolaRotabile
              WHERE comp.CodConvoglio = :id"
         );
-        $stmt->execute([':id' => $convoglioId]);
-        $counts = $stmt->fetch();
-        $locomotives = (int) ($counts['Locomotive'] ?? 0);
-        $automotrices = (int) ($counts['Automotrici'] ?? 0);
-        $passengerCars = $this->conn->prepare(
+        $istruzione->execute([':id' => $convoglioId]);
+        $conteggi = $istruzione->fetch();
+        $locomotive = (int) ($conteggi['Locomotive'] ?? 0);
+        $automotrici = (int) ($conteggi['Automotrici'] ?? 0);
+        $carrozze = $this->connessione->prepare(
             "SELECT COUNT(*) FROM COMPOSIZIONE comp
              JOIN MATERIALE_ROTABILE m ON m.Matricola = comp.MatricolaRotabile
              WHERE comp.CodConvoglio = :id AND m.Tipologia IN ('Carrozza', 'Bagagliaio')"
         );
-        $passengerCars->execute([':id' => $convoglioId]);
-        if (!$counts || $locomotives > 1
-            || ($locomotives === 1 && ($automotrices > 0 || (int) $passengerCars->fetchColumn() < 1))
-            || ($locomotives === 0 && $automotrices < 1)) {
+        $carrozze->execute([':id' => $convoglioId]);
+        if (!$conteggi || $locomotive > 1
+            || ($locomotive === 1 && ($automotrici > 0 || (int) $carrozze->fetchColumn() < 1))
+            || ($locomotive === 0 && $automotrici < 1)) {
             throw new RuntimeException('Composizione non marciante: serve una locomotiva e almeno un veicolo passeggeri, oppure un’automotrice.');
         }
     }
 
-    private function verificaPosizioneConvoglio(int $convoglioId, ?int $runId, int $origin, string $start): void
+    // Regola di continuità: il convoglio deve trovarsi fisicamente nella stazione di partenza.
+    // Si parte dalla posizione registrata e, se esiste una corsa precedente già conclusa, dalla sua ultima fermata.
+    private function verificaPosizioneConvoglio(int $convoglioId, ?int $idCorsaEscluso, int $origine, string $inizio): void
     {
-        $location = $this->conn->prepare('SELECT StazioneAttuale FROM CONVOGLIO WHERE CodConvoglio = :id');
-        $location->execute([':id' => $convoglioId]);
-        $expectedStation = $location->fetchColumn();
-        if ($expectedStation === false || $expectedStation === null) {
+        $posizione = $this->connessione->prepare('SELECT StazioneAttuale FROM CONVOGLIO WHERE CodConvoglio = :id');
+        $posizione->execute([':id' => $convoglioId]);
+        $stazioneAttesa = $posizione->fetchColumn();
+        if ($stazioneAttesa === false || $stazioneAttesa === null) {
             throw new RuntimeException('La posizione attuale del convoglio non è registrata.');
         }
 
-        $previousSql =
+        $sqlPrecedente =
             "SELECT c.IdCorsa, MAX(p.OraFineImpegno) AS FineCorsa
              FROM CORSA c JOIN PERCORRENZA p ON p.IdCorsa = c.IdCorsa
              WHERE c.CodConvoglio = :convoglio AND c.StatoCorsa <> 'Soppressa'";
-        $params = [':convoglio' => $convoglioId, ':start' => $start];
-        if ($runId !== null) {
-            $previousSql .= ' AND c.IdCorsa <> :runId';
-            $params[':runId'] = $runId;
+        $parametri = [':convoglio' => $convoglioId, ':inizio' => $inizio];
+        if ($idCorsaEscluso !== null) {
+            $sqlPrecedente .= ' AND c.IdCorsa <> :escluso';
+            $parametri[':escluso'] = $idCorsaEscluso;
         }
-        $previousSql .= ' GROUP BY c.IdCorsa HAVING MAX(p.OraFineImpegno) <= :start ORDER BY FineCorsa DESC LIMIT 1';
-        $previous = $this->conn->prepare($previousSql);
-        $previous->execute($params);
-        $previousRunId = $previous->fetchColumn();
-        if ($previousRunId !== false) {
-            $stops = $this->getFermate((int) $previousRunId);
-            $lastStop = $stops ? $stops[count($stops) - 1] : null;
-            if ($lastStop) {
-                $expectedStation = (int) $lastStop['IdStazione'];
+        $sqlPrecedente .= ' GROUP BY c.IdCorsa HAVING MAX(p.OraFineImpegno) <= :inizio ORDER BY FineCorsa DESC LIMIT 1';
+        $precedente = $this->connessione->prepare($sqlPrecedente);
+        $precedente->execute($parametri);
+        $idCorsaPrecedente = $precedente->fetchColumn();
+        if ($idCorsaPrecedente !== false) {
+            $fermate = $this->fermateCorsa((int) $idCorsaPrecedente);
+            if ($fermate) {
+                $stazioneAttesa = (int) $fermate[count($fermate) - 1]['IdStazione'];
             }
         }
-        if ((int) $expectedStation !== $origin) {
+        if ((int) $stazioneAttesa !== $origine) {
             throw new RuntimeException('Il convoglio non risulta fisicamente presente nella stazione di partenza.');
         }
     }
 
-    private function verificaProssimaPosizione(int $convoglioId, int $runId, int $destination, string $end): void
+    // Regola di continuità (verso il futuro): la prossima corsa del convoglio deve partire
+    // dalla stazione in cui questa corsa lo lascia.
+    private function verificaProssimaPosizione(int $convoglioId, int $idCorsa, int $destinazione, string $fine): void
     {
-        $next = $this->conn->prepare(
+        $successiva = $this->connessione->prepare(
             "SELECT c.IdCorsa, MIN(p.OraInizioImpegno) AS InizioCorsa
              FROM CORSA c JOIN PERCORRENZA p ON p.IdCorsa = c.IdCorsa
              WHERE c.CodConvoglio = :convoglio AND c.StatoCorsa = 'Programmata'
@@ -459,41 +484,43 @@ class Corsa
              HAVING MIN(p.OraInizioImpegno) >= :fine
              ORDER BY InizioCorsa LIMIT 1"
         );
-        $next->execute([':convoglio' => $convoglioId, ':corsa' => $runId, ':fine' => $end]);
-        $nextRunId = $next->fetchColumn();
-        if ($nextRunId === false) {
+        $successiva->execute([':convoglio' => $convoglioId, ':corsa' => $idCorsa, ':fine' => $fine]);
+        $idCorsaSuccessiva = $successiva->fetchColumn();
+        if ($idCorsaSuccessiva === false) {
             return;
         }
-        $stops = $this->getFermate((int) $nextRunId);
-        if ($stops && (int) $stops[0]['IdStazione'] !== $destination) {
+        $fermate = $this->fermateCorsa((int) $idCorsaSuccessiva);
+        if ($fermate && (int) $fermate[0]['IdStazione'] !== $destinazione) {
             throw new RuntimeException('La corsa successiva assegnata al convoglio parte da una stazione diversa da quella di arrivo.');
         }
     }
 
-    private function verificaConflitti(int $runId, int $convoglioId, int $segmentId, string $start, string $end): void
+    // Regole di esclusione (due controlli): la linea è a binario unico, quindi una sub-tratta non può
+    // essere impegnata da due corse nello stesso intervallo; un convoglio non può fare due corse insieme.
+    private function verificaConflitti(int $idCorsa, int $convoglioId, int $idSubTratta, string $inizio, string $fine): void
     {
-        $track = $this->conn->prepare(
+        $tratta = $this->connessione->prepare(
             'SELECT p.IdCorsa FROM PERCORRENZA p JOIN CORSA c ON c.IdCorsa = p.IdCorsa
              WHERE p.IdSubTratta = :subtratta AND c.StatoCorsa <> \'Soppressa\'
                AND p.IdCorsa <> :corsa AND p.OraInizioImpegno < :fine AND p.OraFineImpegno > :inizio
              LIMIT 1 FOR UPDATE'
         );
-        $track->execute([
-            ':subtratta' => $segmentId, ':corsa' => $runId, ':inizio' => $start, ':fine' => $end,
+        $tratta->execute([
+            ':subtratta' => $idSubTratta, ':corsa' => $idCorsa, ':inizio' => $inizio, ':fine' => $fine,
         ]);
-        if ($track->fetchColumn() !== false) {
+        if ($tratta->fetchColumn() !== false) {
             throw new RuntimeException('Orario non disponibile: una sub-tratta a binario unico è già impegnata in quel momento.');
         }
-        $train = $this->conn->prepare(
+        $convoglio = $this->connessione->prepare(
             'SELECT p.IdCorsa FROM PERCORRENZA p JOIN CORSA c ON c.IdCorsa = p.IdCorsa
              WHERE c.CodConvoglio = :convoglio AND c.StatoCorsa <> \'Soppressa\'
                AND p.IdCorsa <> :corsa AND p.OraInizioImpegno < :fine AND p.OraFineImpegno > :inizio
              LIMIT 1 FOR UPDATE'
         );
-        $train->execute([
-            ':convoglio' => $convoglioId, ':corsa' => $runId, ':inizio' => $start, ':fine' => $end,
+        $convoglio->execute([
+            ':convoglio' => $convoglioId, ':corsa' => $idCorsa, ':inizio' => $inizio, ':fine' => $fine,
         ]);
-        if ($train->fetchColumn() !== false) {
+        if ($convoglio->fetchColumn() !== false) {
             throw new RuntimeException('Il convoglio è già assegnato a un’altra corsa in quell’orario.');
         }
     }

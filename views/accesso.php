@@ -1,7 +1,7 @@
 <h1><?= $modalita === 'login' ? 'Accedi' : 'Crea un account' ?></h1>
-<div class="panel" style="max-width:560px">
+<div class="panel narrow">
     <form method="post" action="?action=<?= $modalita === 'login' ? 'login' : 'registrati' ?>">
-        <?= csrf_field() ?>
+        <?= campo_csrf() ?>
         <?php if ($modalita === 'registrati'): ?>
             <div class="form-grid">
                 <div><label for="nome">Nome</label><input id="nome" name="nome" maxlength="50" autocomplete="given-name" required></div>

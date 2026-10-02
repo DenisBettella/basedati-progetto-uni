@@ -3,8 +3,8 @@
 <div class="panel"><form method="get">
     <input type="hidden" name="action" value="amministrazione">
     <div class="form-grid">
-        <div><label for="dal">Dal</label><input id="dal" type="date" name="dal" required value="<?= h($periodFrom) ?>"></div>
-        <div><label for="al">Al</label><input id="al" type="date" name="al" required value="<?= h($periodTo) ?>"></div>
+        <div><label for="dal">Dal</label><input id="dal" type="date" name="dal" required value="<?= h($periodoDal) ?>"></div>
+        <div><label for="al">Al</label><input id="al" type="date" name="al" required value="<?= h($periodoAl) ?>"></div>
     </div>
     <p><button type="submit">Aggiorna periodo</button></p>
 </form></div>
@@ -17,7 +17,7 @@
         <td><strong><?= number_format((float) $r['Margine'], 2, ',', '.') ?> €</strong></td>
         <td><?php if ($r['StatoCorsa'] === 'Programmata' && $r['DataCorsa'] >= date('Y-m-d') && (int) $r['Biglietti'] === 0): ?>
             <form method="post" action="?action=sopprimi-corsa" onsubmit="return confirm('Sopprimere questa corsa vuota?')">
-                <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['IdCorsa'] ?>"><button class="danger">Sopprimi</button>
+                <?= campo_csrf() ?><input type="hidden" name="id" value="<?= (int) $r['IdCorsa'] ?>"><button class="danger">Sopprimi</button>
             </form>
         <?php endif; ?></td></tr>
 <?php endforeach; ?>
@@ -32,7 +32,7 @@
 </tbody></table></div>
 <h2>Richiedi una corsa straordinaria</h2>
 <div class="panel"><form method="post" action="?action=richiesta-corsa">
-    <?= csrf_field() ?>
+    <?= campo_csrf() ?>
     <div class="form-grid">
         <div><label>Data</label><input type="date" name="data" min="<?= h(date('Y-m-d')) ?>" required></div>
         <div><label>Ora di partenza</label><input type="time" name="ora" required></div>

@@ -27,6 +27,20 @@ Le versioni di PHP, MariaDB e phpMyAdmin sono quelle previste dalla specifica di
 
 Queste credenziali sono esclusivamente per lo sviluppo locale e vanno cambiate prima di qualsiasi installazione non dimostrativa. La registrazione pubblica crea esclusivamente account Cliente.
 
+## Struttura del codice
+
+| Percorso | Contenuto |
+|---|---|
+| `public/index.php` | Punto di ingresso: carica i file, smista l'azione (`?action=…`) e gestisce gli errori |
+| `public/assets/` | `style.css` (unico foglio di stile), logo e favicon |
+| `routes/` | Un file per area: `pubblico.php`, `cliente.php`, `admin.php`, `esercizio.php` |
+| `models/Corsa.php` | Pianificazione corse: percorso, binario unico, continuità del convoglio |
+| `models/Biglietto.php` | Acquisto, modifica e annullamento con posto su ogni sub-tratta |
+| `config/` | Connessione al database, helper di sessione/CSRF/viste (`helpers.php`), validazione richieste (`request.php`), schema e dati (`init.sql`) |
+| `views/` | Template HTML (`layout.php` contiene intestazione e piè di pagina) |
+
+Nomi di variabili, funzioni e metodi sono in italiano, coerenti con le tabelle del database.
+
 ## Funzionalità
 
 - Pagine pubbliche per stazioni, chilometraggio, inventario e composizione dei convogli.

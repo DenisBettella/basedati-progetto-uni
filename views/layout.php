@@ -2,6 +2,8 @@
 $user = current_user();
 $messages = $_SESSION['flash'] ?? [];
 unset($_SESSION['flash']);
+$oldInput = $_SESSION['old_input'] ?? null;
+unset($_SESSION['old_input']);
 ?>
 <!doctype html>
 <html lang="it">
@@ -85,6 +87,27 @@ unset($_SESSION['flash']);
     <?php endforeach; ?>
     <?= $content ?>
 </main>
+<?php if ($oldInput): ?>
+<script>
+// Ripristina i valori inseriti nel form che ha generato l'errore.
+(function () {
+    var old = <?= json_encode($oldInput['data'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
+    var form = document.querySelector('form[action="?action=<?= h($oldInput['form']) ?>"]');
+    if (!form) return;
+    Object.keys(old).forEach(function (name) {
+        var value = old[name];
+        var fields = form.querySelectorAll('[name="' + name + '"]');
+        Array.prototype.forEach.call(fields, function (field) {
+            if (field.type === 'checkbox' || field.type === 'radio') {
+                field.checked = Array.isArray(value) ? value.indexOf(field.value) !== -1 : field.value === value;
+            } else if (field.type !== 'hidden' && typeof value === 'string') {
+                field.value = value;
+            }
+        });
+    });
+})();
+</script>
+<?php endif; ?>
 <footer><img src="assets/logo-mark.png" alt="">Viaggia lentamente, scopri la linea SFT.</footer>
 </body>
 </html>

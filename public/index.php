@@ -52,6 +52,43 @@ function render_error(Throwable $error): void
     render('errore', ['title' => 'Errore · SFT', 'messaggio' => $error->getMessage(), 'codice' => $status]);
 }
 
+// Pagina del form a cui tornare dopo un errore di validazione in POST, con i parametri che lo precompilano.
+function form_return_url(string $action, array $post): ?string
+{
+    $int = static function (string $key) use ($post): int {
+        $value = filter_var($post[$key] ?? null, FILTER_VALIDATE_INT);
+        return $value !== false && $value > 0 ? $value : 0;
+    };
+    switch ($action) {
+        case 'acquista':
+            return $int('idCorsa')
+                ? '?action=prenota&idCorsa=' . $int('idCorsa') . '&partenza=' . $int('partenza') . '&arrivo=' . $int('arrivo')
+                : '?action=orari';
+        case 'modifica':
+            return $int('id')
+                ? '?action=modifica&id=' . $int('id') . '&corsa=' . $int('corsa') . '&partenza=' . $int('partenza') . '&arrivo=' . $int('arrivo')
+                : '?action=storico';
+        case 'login':
+        case 'registrati':
+            return '?action=' . $action;
+        case 'richiesta-corsa':
+        case 'sopprimi-corsa':
+            return '?action=amministrazione';
+        case 'annulla':
+            return '?action=storico';
+        case 'salva-convoglio':
+            return '?action=esercizio' . ($int('id') ? '&modificaConvoglio=' . $int('id') : '');
+        case 'salva-corsa':
+            return '?action=esercizio' . ($int('id') ? '&modificaCorsa=' . $int('id') : '');
+        case 'elimina-convoglio':
+        case 'elimina-corsa':
+        case 'approva-richiesta':
+        case 'rifiuta-richiesta':
+            return '?action=esercizio';
+    }
+    return null;
+}
+
 try {
     $database = new Database();
     $db = $database->getConnection();
@@ -77,28 +114,29 @@ try {
             break;
 
         case 'orari':
-            $data = $_GET['data'] ?? date('Y-m-d');
-            $parsedData = is_string($data) ? DateTimeImmutable::createFromFormat('!Y-m-d', $data) : false;
-            if (!is_string($data) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $data)
-                || !$parsedData || $parsedData->format('Y-m-d') !== $data) {
-                throw new RuntimeException('Seleziona una data valida.');
+            $data = is_string($_GET['data'] ?? null) ? $_GET['data'] : date('Y-m-d');
+            $partenza = filter_var($_GET['partenza'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
+            $arrivo = filter_var($_GET['arrivo'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
+            $parsedData = DateTimeImmutable::createFromFormat('!Y-m-d', $data);
+            $errore = '';
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) || !$parsedData || $parsedData->format('Y-m-d') !== $data) {
+                $errore = 'Seleziona una data valida.';
+                $data = date('Y-m-d');
+            } elseif (($partenza === null) !== ($arrivo === null)) {
+                $errore = 'Seleziona sia la stazione di partenza sia quella di arrivo.';
+            } elseif ($partenza !== null && $partenza === $arrivo) {
+                $errore = 'Partenza e arrivo devono essere diversi.';
             }
-            $partenza = isset($_GET['partenza']) && $_GET['partenza'] !== '' ? positive_int($_GET['partenza'], 'Stazione di partenza') : null;
-            $arrivo = isset($_GET['arrivo']) && $_GET['arrivo'] !== '' ? positive_int($_GET['arrivo'], 'Stazione di arrivo') : null;
-            if (($partenza === null) !== ($arrivo === null)) {
-                throw new RuntimeException('Seleziona sia la stazione di partenza sia quella di arrivo.');
-            }
-            if ($partenza !== null && $partenza === $arrivo) {
-                throw new RuntimeException('Partenza e arrivo devono essere diversi.');
-            }
+            $ricercaEseguita = $errore === '' && $partenza !== null;
             render('orari', [
                 'title' => 'Orari e biglietti',
                 'stazioni' => $corsaModel->getStazioni(),
-                'corse' => $partenza === null ? [] : $corsaModel->getOrariRicerca($partenza, $arrivo, $data),
+                'corse' => $ricercaEseguita ? $corsaModel->getOrariRicerca($partenza, $arrivo, $data) : [],
                 'partenza' => $partenza,
                 'arrivo' => $arrivo,
-                'data' => $data,
-                'ricercaEseguita' => $partenza !== null,
+                'dataViaggio' => $data,
+                'errore' => $errore,
+                'ricercaEseguita' => $ricercaEseguita,
             ]);
             break;
 
@@ -663,6 +701,17 @@ try {
         error_log((string) $error);
         http_response_code(500);
         $error = new RuntimeException('Si è verificato un errore interno. Riprova più tardi.');
+    }
+    // Errori di validazione dei form: si torna al form con messaggio e dati inseriti (esclusa la password).
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && http_response_code() < 400) {
+        $returnUrl = form_return_url(is_string($_GET['action'] ?? null) ? $_GET['action'] : '', $_POST);
+        if ($returnUrl !== null) {
+            $old = $_POST;
+            unset($old['password'], $old['_csrf']);
+            $_SESSION['old_input'] = ['form' => $_GET['action'], 'data' => $old];
+            flash('error', $error->getMessage());
+            redirect($returnUrl);
+        }
     }
     render_error($error);
 }

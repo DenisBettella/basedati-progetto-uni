@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+// Classe biglietto
 class Biglietto
 {
     private PDO $connessione;
@@ -37,7 +38,7 @@ class Biglietto
         }
     }
 
-    // Regola: si cambia solo il posto, non la tratta; il vecchio posto è liberato solo se il nuovo è disponibile.
+    // Possibilità di cambiare il posto e la tratta; il vecchio posto è liberato solo se il nuovo è disponibile.
     public function modificaBiglietto(
         int $idBiglietto,
         int $idUtente,
@@ -128,6 +129,7 @@ class Biglietto
         }
     }
 
+    // Query di visualizzazione storico biglietti
     public function storicoBiglietti(int $idUtente): array
     {
         $istruzione = $this->connessione->prepare(
@@ -148,6 +150,7 @@ class Biglietto
         return $istruzione->fetchAll();
     }
 
+    // Ricerca dettagli singolo biglietto per apertura modifica biglietto
     public function bigliettoPerModifica(int $idBiglietto, int $idUtente): ?array
     {
         $istruzione = $this->connessione->prepare(
@@ -163,6 +166,7 @@ class Biglietto
         return $biglietto ?: null;
     }
 
+    // Crea prenotazione corsa/tratta/convoglio/posto
     private function creaPrenotazione(
         int $idUtente,
         int $idCorsa,

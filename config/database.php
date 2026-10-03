@@ -8,9 +8,9 @@ class Database {
     public function __construct()
     {
         $this->host = getenv('DB_HOST') ?: '127.0.0.1';
-        $this->nomeDatabase = getenv('DB_NAME') ?: 'sft_db';
-        $this->nomeUtente = getenv('DB_USER') ?: 'root';
-        $this->password = getenv('DB_PASSWORD') ?: '';
+        $this->nomeDatabase = getenv('DB_NAME') ?: 'de_bettella';
+        $this->nomeUtente = getenv('DB_USER') ?: 'de.bettella';
+        $this->password = getenv('DB_PASSWORD') ?: '1De5IlMFmUc=';
     }
 
     public function ottieniConnessione(): PDO

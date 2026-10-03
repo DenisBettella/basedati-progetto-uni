@@ -3,7 +3,7 @@
     <form method="get">
         <input type="hidden" name="action" value="orari">
         <div class="form-grid">
-            <div><label for="data">Data di viaggio</label><input id="data" type="date" name="data" min="<?= h(date('Y-m-d')) ?>" required value="<?= h($dataViaggio) ?>"></div>
+            <div><label for="data">Data di viaggio</label><input id="data" type="text" name="data" inputmode="numeric" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}" placeholder="DD-MM-YYYY" required value="<?= h(formatta_data($dataViaggio)) ?>"></div>
             <div><label for="partenza">Da</label><select id="partenza" name="partenza" required><option value="">Seleziona una stazione</option>
                 <?php foreach ($stazioni as $s): ?><option value="<?= (int) $s['IdStazione'] ?>" <?= (string) $partenza === (string) $s['IdStazione'] ? 'selected' : '' ?>><?= h($s['NomeStazione']) ?></option><?php endforeach; ?>
             </select></div>
@@ -19,7 +19,7 @@
     <?php if ($corse): ?><div class="panel"><table><thead><tr><th>Convoglio</th><th>Data</th><th>Partenza</th><th>Arrivo</th><th>Durata</th><th></th></tr></thead><tbody>
         <?php foreach ($corse as $corsa): ?>
             <?php $durata = (strtotime($corsa['OraArrivoPrevista']) - strtotime($corsa['OraPartenzaPrevista'])) / 60; ?>
-            <tr><td><?= h($corsa['NomeConvoglio']) ?></td><td><?= h($corsa['DataCorsa']) ?></td>
+            <tr><td><?= h($corsa['NomeConvoglio']) ?></td><td><?= h(formatta_data($corsa['DataCorsa'])) ?></td>
                 <td><?= h($corsa['StazionePartenza']) ?> · <?= h(substr($corsa['OraPartenzaPrevista'], 0, 5)) ?></td>
                 <td><?= h($corsa['StazioneArrivo']) ?> · <?= h(substr($corsa['OraArrivoPrevista'], 0, 5)) ?></td>
                 <td><?= max(0, (int) $durata) ?> min</td>
@@ -33,7 +33,7 @@
     <div class="panel"><table><thead><tr><th>Convoglio</th><th>Data</th><th>Partenza</th><th>Arrivo</th><th>Durata</th><th></th></tr></thead><tbody>
         <?php foreach ($corseFuture as $corsa): ?>
             <?php $durata = (strtotime($corsa['OraArrivoPrevista']) - strtotime($corsa['OraPartenzaPrevista'])) / 60; ?>
-            <tr><td><?= h($corsa['NomeConvoglio']) ?></td><td><?= h($corsa['DataCorsa']) ?></td>
+            <tr><td><?= h($corsa['NomeConvoglio']) ?></td><td><?= h(formatta_data($corsa['DataCorsa'])) ?></td>
                 <td><?= h($corsa['StazionePartenza']) ?> · <?= h(substr($corsa['OraPartenzaPrevista'], 0, 5)) ?></td>
                 <td><?= h($corsa['StazioneArrivo']) ?> · <?= h(substr($corsa['OraArrivoPrevista'], 0, 5)) ?></td>
                 <td><?= max(0, (int) $durata) ?> min</td>

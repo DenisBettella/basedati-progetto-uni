@@ -17,6 +17,37 @@ function h($valore): string
     return htmlspecialchars((string) $valore, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function normalizza_data(string $valore): ?string
+{
+    $formati = [
+        ['!d-m-Y', '/^\d{2}-\d{2}-\d{4}$/'],
+        ['!Y-m-d', '/^\d{4}-\d{2}-\d{2}$/'],
+    ];
+    foreach ($formati as [$formato, $espressione]) {
+        if (!preg_match($espressione, $valore)) {
+            continue;
+        }
+        $data = DateTimeImmutable::createFromFormat($formato, $valore);
+        if ($data && $data->format(substr($formato, 1)) === $valore) {
+            return $data->format('Y-m-d');
+        }
+    }
+    return null;
+}
+
+function formatta_data(string $valore): string
+{
+    if (!preg_match('/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2})(?::\d{2})?)?$/', $valore, $parti)) {
+        throw new RuntimeException('Data non valida.');
+    }
+    $iso = normalizza_data($parti[1]);
+    if ($iso === null) {
+        throw new RuntimeException('Data non valida.');
+    }
+    $formattata = DateTimeImmutable::createFromFormat('!Y-m-d', $iso)->format('d-m-Y');
+    return isset($parti[2]) ? $formattata . ' ' . $parti[2] : $formattata;
+}
+
 // Controlla se nella sessione corrente esiste già un token CSRF (Cross-Site Request Forgery)
 function token_csrf(): string
 {

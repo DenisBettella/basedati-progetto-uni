@@ -6,7 +6,7 @@
         <input type="hidden" name="id" value="<?= (int) $biglietto['IdBiglietto'] ?>">
         <div class="form-grid">
             <div><label for="corsa">Corsa</label><select id="corsa" name="corsa" required>
-                <?php foreach ($corse as $c): ?><option value="<?= (int) $c['IdCorsa'] ?>" <?= (int) $corsaSelezionata === (int) $c['IdCorsa'] ? 'selected' : '' ?>><?= h($c['DataCorsa']) ?> · <?= h($c['NomeConvoglio']) ?> · <?= h($c['OraPartenzaPrevista']) ?>–<?= h($c['OraArrivoPrevista']) ?></option><?php endforeach; ?>
+                <?php foreach ($corse as $c): ?><option value="<?= (int) $c['IdCorsa'] ?>" <?= (int) $corsaSelezionata === (int) $c['IdCorsa'] ? 'selected' : '' ?>><?= h(formatta_data($c['DataCorsa'])) ?> · <?= h($c['NomeConvoglio']) ?> · <?= h($c['OraPartenzaPrevista']) ?>–<?= h($c['OraArrivoPrevista']) ?></option><?php endforeach; ?>
             </select></div>
             <div><label for="partenza">Da</label><select id="partenza" name="partenza" required>
                 <?php foreach ($stazioni as $s): ?><option value="<?= (int) $s['IdStazione'] ?>" <?= (int) $partenzaSelezionata === (int) $s['IdStazione'] ? 'selected' : '' ?>><?= h($s['NomeStazione']) ?></option><?php endforeach; ?>

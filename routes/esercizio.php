@@ -195,7 +195,7 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             richiedi_post();
             $utente = richiedi_ruolo('OperatoreEsercizio');
             $convoglioId = intero_positivo($_POST['convoglio'] ?? null, 'Convoglio');
-            $data = (string) ($_POST['data'] ?? '');
+            $data = normalizza_data(is_string($_POST['data'] ?? null) ? $_POST['data'] : '') ?? '';
             $ora = (string) ($_POST['ora'] ?? '');
             $da = intero_positivo($_POST['partenza'] ?? null, 'Partenza');
             $verso = intero_positivo($_POST['arrivo'] ?? null, 'Arrivo');

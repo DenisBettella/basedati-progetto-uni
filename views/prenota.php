@@ -1,5 +1,5 @@
 <h1>Scegli il posto</h1>
-<p><strong><?= h($corsa['NomeConvoglio']) ?></strong> · <?= h($corsa['DataCorsa']) ?></p>
+<p><strong><?= h($corsa['NomeConvoglio']) ?></strong> · <?= h(formatta_data($corsa['DataCorsa'])) ?></p>
 <div class="panel">
     <form method="get">
         <input type="hidden" name="action" value="prenota">

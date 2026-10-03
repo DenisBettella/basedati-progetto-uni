@@ -23,12 +23,12 @@ function route_pubblico(string $azione, PDO $db, Corsa $corsaModel, Biglietto $b
             break;
 
         case 'orari':
-            $data = is_string($_GET['data'] ?? null) ? $_GET['data'] : date('Y-m-d');
+            $dataInserita = is_string($_GET['data'] ?? null) ? $_GET['data'] : date('Y-m-d');
+            $data = normalizza_data($dataInserita);
             $partenza = filter_var($_GET['partenza'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
             $arrivo = filter_var($_GET['arrivo'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
-            $dataInterpretata = DateTimeImmutable::createFromFormat('!Y-m-d', $data);
             $errore = '';
-            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) || !$dataInterpretata || $dataInterpretata->format('Y-m-d') !== $data) {
+            if ($data === null) {
                 $errore = 'Seleziona una data valida.';
                 $data = date('Y-m-d');
             } elseif (($partenza === null) !== ($arrivo === null)) {

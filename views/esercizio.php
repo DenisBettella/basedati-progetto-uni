@@ -56,7 +56,7 @@
     <?= campo_csrf() ?>
     <?php if ($editCorsa): ?><input type="hidden" name="id" value="<?= (int) $editCorsa['IdCorsa'] ?>"><?php endif; ?>
     <div class="form-grid">
-        <div><label>Data</label><input type="date" name="data" min="<?= h(date('Y-m-d')) ?>" required value="<?= h($editCorsa['DataCorsa'] ?? '') ?>"></div>
+        <div><label>Data</label><input type="text" name="data" inputmode="numeric" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}" placeholder="DD-MM-YYYY" required value="<?= isset($editCorsa['DataCorsa']) ? h(formatta_data($editCorsa['DataCorsa'])) : '' ?>"></div>
         <div><label>Ora di partenza</label><input type="time" name="ora" required value="<?= h($editCorsa['OraPartenza'] ?? '') ?>"></div>
         <div><label>Convoglio</label><select name="convoglio" required><?php foreach ($convogli as $c): ?>
             <option value="<?= (int) $c['CodConvoglio'] ?>" <?= (int) ($editCorsa['CodConvoglio'] ?? 0) === (int) $c['CodConvoglio'] ? 'selected' : '' ?>><?= h($c['Denominazione']) ?></option>
@@ -73,7 +73,7 @@
 </form></div>
 <h2>Corse pianificate</h2>
 <div class="panel"><table><thead><tr><th>Servizio</th><th>Convoglio</th><th>Orario</th><th>Vendite</th><th>Azioni</th></tr></thead><tbody>
-<?php foreach ($corse as $c): ?><tr><td>#<?= (int) $c['IdCorsa'] ?> · <?= h($c['DataCorsa']) ?><br><?= h($c['Itinerario']) ?></td><td><?= h($c['NomeConvoglio']) ?></td><td><?= h($c['OraPartenza']) ?>–<?= h($c['OraArrivo']) ?></td><td><?= (int) $c['Biglietti'] ?> biglietti</td>
+<?php foreach ($corse as $c): ?><tr><td>#<?= (int) $c['IdCorsa'] ?> · <?= h(formatta_data($c['DataCorsa'])) ?><br><?= h($c['Itinerario']) ?></td><td><?= h($c['NomeConvoglio']) ?></td><td><?= h($c['OraPartenza']) ?>–<?= h($c['OraArrivo']) ?></td><td><?= (int) $c['Biglietti'] ?> biglietti</td>
     <td class="actions"><a class="button secondary" href="?action=esercizio&modificaCorsa=<?= (int) $c['IdCorsa'] ?>#pianifica-corsa">Modifica</a>
     <?php if ((int) $c['Biglietti'] === 0): ?><form method="post" action="?action=elimina-corsa" onsubmit="return confirm('Eliminare la corsa?')"><?= campo_csrf() ?><input type="hidden" name="id" value="<?= (int) $c['IdCorsa'] ?>"><button class="danger">Elimina</button></form><?php endif; ?></td></tr>
 <?php endforeach; ?>
@@ -81,7 +81,7 @@
 
 <h2>Richieste di corse straordinarie</h2>
 <div class="panel"><table><thead><tr><th>Servizio</th><th>Richiedente</th><th>Stato</th><th>Pianificazione</th></tr></thead><tbody>
-<?php foreach ($richieste as $r): ?><tr><td><?= h($r['DataCorsa']) ?> · <?= h($r['OraPartenza']) ?><br><?= h($r['NomePartenza']) ?> → <?= h($r['NomeArrivo']) ?></td><td><?= h($r['Nome']) ?> <?= h($r['Cognome']) ?></td><td><?= h($r['Stato']) ?></td>
+<?php foreach ($richieste as $r): ?><tr><td><?= h(formatta_data($r['DataCorsa'])) ?> · <?= h($r['OraPartenza']) ?><br><?= h($r['NomePartenza']) ?> → <?= h($r['NomeArrivo']) ?></td><td><?= h($r['Nome']) ?> <?= h($r['Cognome']) ?></td><td><?= h($r['Stato']) ?></td>
     <td><?php if ($r['Stato'] === 'In attesa'): ?><form method="post" action="?action=approva-richiesta">
         <?= campo_csrf() ?><input type="hidden" name="id" value="<?= (int) $r['IdRichiesta'] ?>">
         <label>Convoglio</label><select name="convoglio" required><?php foreach ($convogli as $c): ?><option value="<?= (int) $c['CodConvoglio'] ?>"><?= h($c['Denominazione']) ?></option><?php endforeach; ?></select>

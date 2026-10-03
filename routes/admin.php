@@ -8,8 +8,11 @@ function route_admin(string $azione, PDO $db, Corsa $corsaModel, Biglietto $bigl
     switch ($azione) {
         case 'amministrazione':
             richiedi_ruolo('Amministratore');
-            $periodoDal = is_string($_GET['dal'] ?? null) ? $_GET['dal'] : date('Y-m-01');
-            $periodoAl = is_string($_GET['al'] ?? null) ? $_GET['al'] : date('Y-m-t');
+            $periodoDal = normalizza_data(is_string($_GET['dal'] ?? null) ? $_GET['dal'] : date('Y-m-01'));
+            $periodoAl = normalizza_data(is_string($_GET['al'] ?? null) ? $_GET['al'] : date('Y-m-t'));
+            if ($periodoDal === null || $periodoAl === null) {
+                throw new RuntimeException('Seleziona un intervallo di date valido.');
+            }
             foreach ([$periodoDal, $periodoAl] as $dataPeriodo) {
                 $periodoInterpretato = DateTimeImmutable::createFromFormat('!Y-m-d', $dataPeriodo);
                 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataPeriodo)
@@ -86,7 +89,7 @@ function route_admin(string $azione, PDO $db, Corsa $corsaModel, Biglietto $bigl
         case 'richiesta-corsa':
             richiedi_post();
             $utente = richiedi_ruolo('Amministratore');
-            $data = (string) ($_POST['data'] ?? '');
+            $data = normalizza_data(is_string($_POST['data'] ?? null) ? $_POST['data'] : '') ?? '';
             $ora = (string) ($_POST['ora'] ?? '');
             $dataRichiesta = DateTimeImmutable::createFromFormat('!Y-m-d', $data);
             $oraRichiesta = DateTimeImmutable::createFromFormat('!H:i', $ora);

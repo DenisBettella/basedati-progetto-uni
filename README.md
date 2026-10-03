@@ -22,8 +22,8 @@ Le versioni di PHP, MariaDB e phpMyAdmin sono quelle previste dalla specifica di
 
 | Profilo | Email | Password |
 |---|---|---|
-| Amministratore | `admin@sft.local` | `password` |
-| Operatore esercizio | `esercizio@sft.local` | `password` |
+| Amministratore | `admin@sft.local` | `password12` |
+| Operatore esercizio | `esercizio@sft.local` | `password12` |
 
 Queste credenziali sono esclusivamente per lo sviluppo locale e vanno cambiate prima di qualsiasi installazione non dimostrativa. La registrazione pubblica crea esclusivamente account Cliente.
 

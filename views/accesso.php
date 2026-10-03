@@ -9,7 +9,7 @@
             </div>
         <?php endif; ?>
         <label for="email">Email</label><input id="email" type="email" name="email" maxlength="100" autocomplete="email" required>
-        <label for="password">Password</label><input id="password" type="password" name="password" minlength="8" autocomplete="<?= $modalita === 'login' ? 'current-password' : 'new-password' ?>" required>
+        <label for="password">Password</label><input id="password" type="password" name="password" minlength="10" autocomplete="<?= $modalita === 'login' ? 'current-password' : 'new-password' ?>" required>
         <?php if ($modalita === 'registrati'): ?><p class="muted">Usa almeno 10 caratteri. I nuovi account hanno il profilo cliente.</p><?php endif; ?>
         <p><button type="submit"><?= $modalita === 'login' ? 'Accedi' : 'Registrati' ?></button></p>
     </form>

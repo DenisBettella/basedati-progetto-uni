@@ -32,9 +32,13 @@ try {
         http_response_code(500);
         $errore = new RuntimeException('Si è verificato un errore interno. Riprova più tardi.');
     }
-    // Errori di validazione dei form: si torna al form con messaggio e dati inseriti (esclusa la password).
-    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && http_response_code() < 400) {
-        $azionePost = is_string($_GET['action'] ?? null) ? $_GET['action'] : '';
+    // Gli errori del modulo convogli tornano alla sezione anche quando hanno un codice HTTP di errore.
+    $azionePost = is_string($_GET['action'] ?? null) ? $_GET['action'] : '';
+    $utentePost = utente_corrente();
+    $erroreNelModuloConvogli = $azionePost === 'salva-convoglio'
+        && ($utentePost['Ruolo'] ?? null) === 'OperatoreEsercizio';
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+        && (http_response_code() < 400 || $erroreNelModuloConvogli)) {
         $urlRitorno = url_ritorno_form($azionePost, $_POST);
         if ($urlRitorno !== null) {
             $datiPrecedenti = $_POST;

@@ -23,7 +23,11 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
                 $istruzione->execute([':id' => $convoglioId]);
                 $convoglioInModifica = $istruzione->fetch();
                 if (!$convoglioInModifica) {
-                    throw new RuntimeException('Convoglio inesistente o già assegnato a corse programmate.');
+                    $_SESSION['messaggio_convoglio'] = [
+                        'tipo' => 'error',
+                        'testo' => 'Convoglio inesistente o già assegnato a corse programmate.',
+                    ];
+                    reindirizza('?action=esercizio#crea-convoglio');
                 }
                 $materiale = $db->prepare('SELECT MatricolaRotabile FROM COMPOSIZIONE WHERE CodConvoglio = :id ORDER BY OrdineNelConvoglio');
                 $materiale->execute([':id' => $convoglioId]);

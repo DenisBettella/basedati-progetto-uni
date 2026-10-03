@@ -37,7 +37,7 @@
         <?php endforeach; ?></div>
     <?php endif; ?>
     <p class="muted">La composizione viene ordinata con la motrice in testa. Le automotrici possono viaggiare isolate o con carrozze; i rotabili già assegnati ad altri convogli non sono selezionabili.</p>
-    <p><button type="submit" <?= count($rotabiliDisponibili) === 0 ? 'disabled' : '' ?>>Salva composizione</button><?php if ($editConvoglio): ?> <a class="button secondary" href="?action=esercizio">Annulla</a><?php endif; ?></p>
+    <p><button type="submit" <?= count($rotabiliDisponibili) === 0 ? 'disabled' : '' ?>>Salva composizione</button><?php if ($editConvoglio): ?> <a class="button secondary" href="?action=esercizio#crea-convoglio">Annulla</a><?php endif; ?></p>
 </form></div>
 <h2>Convogli</h2>
 <div class="panel"><table><thead><tr><th>Convoglio</th><th>Stato e posizione</th><th>Composizione</th><th>Azioni</th></tr></thead><tbody>
@@ -69,7 +69,7 @@
         <?php endforeach; ?></select></div>
     </div>
     <p class="muted">Il sistema calcola automaticamente gli orari intermedi a 50 km/h e rifiuta conflitti sul binario unico o sul convoglio.</p>
-    <p><button type="submit"><?= $editCorsa ? 'Salva variazioni' : 'Pianifica corsa' ?></button><?php if ($editCorsa): ?> <a class="button secondary" href="?action=esercizio">Annulla</a><?php endif; ?></p>
+    <p><button type="submit"><?= $editCorsa ? 'Salva variazioni' : 'Pianifica corsa' ?></button><?php if ($editCorsa): ?> <a class="button secondary" href="?action=esercizio#pianifica-corsa">Annulla</a><?php endif; ?></p>
 </form></div>
 <h2>Corse pianificate</h2>
 <div class="panel"><table><thead><tr><th>Servizio</th><th>Convoglio</th><th>Orario</th><th>Vendite</th><th>Azioni</th></tr></thead><tbody>

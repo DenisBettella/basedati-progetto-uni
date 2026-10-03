@@ -43,4 +43,3 @@
 <?php elseif (!$ricercaEseguita): ?>
     <p class="notice">Al momento non risultano corse programmate.</p>
 <?php endif; ?>
-<p class="muted">Tariffa: 1,00 € per km percorso. L’orario pubblicato considera una velocità media di 50 km/h.</p>

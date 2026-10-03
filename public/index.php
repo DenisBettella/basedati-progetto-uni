@@ -44,8 +44,8 @@ try {
             $datiPrecedenti = $_POST;
             unset($datiPrecedenti['password'], $datiPrecedenti['_csrf']);
             $_SESSION['dati_precedenti'] = ['form' => $azionePost, 'data' => $datiPrecedenti];
-            if ($azionePost === 'salva-corsa' || $azionePost === 'salva-convoglio') {
-                $sezione = $azionePost === 'salva-corsa' ? 'corsa' : 'convoglio';
+            if (in_array($azionePost, ['salva-corsa', 'salva-convoglio', 'elimina-corsa', 'elimina-convoglio', 'approva-richiesta', 'rifiuta-richiesta', 'richiesta-corsa', 'sopprimi-corsa'], true)) {
+                $sezione = ['salva-corsa' => 'corsa', 'salva-convoglio' => 'convoglio', 'elimina-corsa' => 'elenco_corse', 'elimina-convoglio' => 'elenco_convogli', 'approva-richiesta' => 'richieste', 'rifiuta-richiesta' => 'richieste', 'richiesta-corsa' => 'richiesta_corsa', 'sopprimi-corsa' => 'report_corse'][$azionePost];
                 $_SESSION['messaggio_' . $sezione] = ['tipo' => 'error', 'testo' => $errore->getMessage()];
             } else {
                 messaggio_flash('error', $errore->getMessage());

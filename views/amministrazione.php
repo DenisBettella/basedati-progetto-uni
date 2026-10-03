@@ -8,7 +8,11 @@
     </div>
     <p><button type="submit">Aggiorna periodo</button></p>
 </form></div>
-<div class="panel"><table><thead><tr><th>Corsa</th><th>Itinerario</th><th>Posti venduti / capienza</th><th>Ricavi</th><th>Costi stimati</th><th>Margine</th><th></th></tr></thead><tbody>
+<div class="panel" id="report-corse">
+    <?php if (isset($_SESSION['messaggio_report_corse'])): ?>
+        <div class="notice <?= h($_SESSION['messaggio_report_corse']['tipo']) ?>" role="<?= $_SESSION['messaggio_report_corse']['tipo'] === 'error' ? 'alert' : 'status' ?>"><?= h($_SESSION['messaggio_report_corse']['testo']) ?></div>
+        <?php unset($_SESSION['messaggio_report_corse']); ?>
+    <?php endif; ?><table><thead><tr><th>Corsa</th><th>Itinerario</th><th>Posti venduti / capienza</th><th>Ricavi</th><th>Costi stimati</th><th>Margine</th><th></th></tr></thead><tbody>
 <?php foreach ($reportCorse as $r): ?>
     <tr><td>#<?= (int) $r['IdCorsa'] ?> · <?= h(formatta_data($r['DataCorsa'])) ?><br><?= h($r['NomeConvoglio']) ?><br><span class="tag"><?= h($r['StatoCorsa']) ?></span></td>
         <td><?= h($r['Itinerario']) ?></td><td><?= (int) $r['Biglietti'] ?> biglietti · <?= (int) $r['PostiTotali'] ?> posti disponibili</td>
@@ -30,8 +34,13 @@
     <td><?= $r['Capienza'] ? number_format(100 * (int) $r['Occupati'] / (int) $r['Capienza'], 1, ',', '.') . '%' : '—' ?></td>
 </tr><?php endforeach; ?>
 </tbody></table></div>
-<h2>Richiedi una corsa straordinaria</h2>
-<div class="panel"><form method="post" action="?action=richiesta-corsa">
+<h2 id="richiedi-corsa">Richiedi una corsa straordinaria</h2>
+<div class="panel">
+    <?php if (isset($_SESSION['messaggio_richiesta_corsa'])): ?>
+        <div class="notice <?= h($_SESSION['messaggio_richiesta_corsa']['tipo']) ?>" role="<?= $_SESSION['messaggio_richiesta_corsa']['tipo'] === 'error' ? 'alert' : 'status' ?>"><?= h($_SESSION['messaggio_richiesta_corsa']['testo']) ?></div>
+        <?php unset($_SESSION['messaggio_richiesta_corsa']); ?>
+    <?php endif; ?>
+    <form method="post" action="?action=richiesta-corsa">
     <?= campo_csrf() ?>
     <div class="form-grid">
         <div><label>Data</label><input type="date" name="data" required></div>

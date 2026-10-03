@@ -111,15 +111,15 @@ function route_admin(string $azione, PDO $db, Corsa $corsaModel, Biglietto $bigl
                 ':utente' => $utente['IdUtente'], ':data' => $data, ':partenza' => $partenza,
                 ':arrivo' => $arrivo, ':ora' => $ora . ':00',
             ]);
-            messaggio_flash('success', 'Richiesta inviata all’ufficio esercizio.');
-            reindirizza('?action=amministrazione');
+            $_SESSION['messaggio_richiesta_corsa'] = ['tipo' => 'success', 'testo' => 'Richiesta inviata all’ufficio esercizio.'];
+            reindirizza('?action=amministrazione#richiedi-corsa');
 
         case 'sopprimi-corsa':
             richiedi_post();
             richiedi_ruolo('Amministratore');
             $corsaModel->sopprimiCorsaVuota(intero_positivo($_POST['id'] ?? null, 'Corsa'));
-            messaggio_flash('success', 'Corsa vuota soppressa.');
-            reindirizza('?action=amministrazione');
+            $_SESSION['messaggio_report_corse'] = ['tipo' => 'success', 'testo' => 'Corsa vuota soppressa.'];
+            reindirizza('?action=amministrazione#report-corse');
 
         default:
             return false;

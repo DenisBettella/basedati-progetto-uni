@@ -73,19 +73,22 @@ function url_ritorno_form(string $azione, array $datiPost): ?string
         case 'registrati':
             return '?action=' . $azione;
         case 'richiesta-corsa':
+            return '?action=amministrazione#richiedi-corsa';
         case 'sopprimi-corsa':
-            return '?action=amministrazione';
+            return '?action=amministrazione#report-corse';
         case 'annulla':
             return '?action=storico';
         case 'salva-convoglio':
             return '?action=esercizio' . ($intero('id') ? '&modificaConvoglio=' . $intero('id') : '') . '#crea-convoglio';
         case 'salva-corsa':
             return '?action=esercizio' . ($intero('id') ? '&modificaCorsa=' . $intero('id') : '') . '#pianifica-corsa';
-        case 'elimina-convoglio':
         case 'elimina-corsa':
+            return '?action=esercizio#corse-pianificate';
+        case 'elimina-convoglio':
+            return '?action=esercizio#convogli';
         case 'approva-richiesta':
         case 'rifiuta-richiesta':
-            return '?action=esercizio';
+            return '?action=esercizio#richieste-corse';
     }
     return null;
 }

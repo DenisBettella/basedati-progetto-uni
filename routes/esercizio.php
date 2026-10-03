@@ -188,8 +188,8 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             if ($elimina->rowCount() !== 1) {
                 throw new RuntimeException('Il convoglio non esiste o risulta già assegnato a una corsa.');
             }
-            messaggio_flash('success', 'Convoglio eliminato.');
-            reindirizza('?action=esercizio');
+            $_SESSION['messaggio_elenco_convogli'] = ['tipo' => 'success', 'testo' => 'Convoglio eliminato.'];
+            reindirizza('?action=esercizio#convogli');
 
         case 'salva-corsa':
             richiedi_post();
@@ -213,8 +213,8 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             richiedi_post();
             richiedi_ruolo('OperatoreEsercizio');
             $corsaModel->eliminaCorsa(intero_positivo($_POST['id'] ?? null, 'Corsa'));
-            messaggio_flash('success', 'Corsa eliminata.');
-            reindirizza('?action=esercizio');
+            $_SESSION['messaggio_elenco_corse'] = ['tipo' => 'success', 'testo' => 'Corsa eliminata.'];
+            reindirizza('?action=esercizio#corse-pianificate');
 
         case 'approva-richiesta':
             richiedi_post();
@@ -247,8 +247,8 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
                 }
                 throw $errore;
             }
-            messaggio_flash('success', 'Richiesta pianificata.');
-            reindirizza('?action=esercizio');
+            $_SESSION['messaggio_richieste'] = ['tipo' => 'success', 'testo' => 'Richiesta pianificata.'];
+            reindirizza('?action=esercizio#richieste-corse');
 
         case 'rifiuta-richiesta':
             richiedi_post();
@@ -261,8 +261,8 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             if ($richiesta->rowCount() !== 1) {
                 throw new RuntimeException('Richiesta non trovata o già evasa.');
             }
-            messaggio_flash('success', 'Richiesta rifiutata.');
-            reindirizza('?action=esercizio');
+            $_SESSION['messaggio_richieste'] = ['tipo' => 'success', 'testo' => 'Richiesta rifiutata.'];
+            reindirizza('?action=esercizio#richieste-corse');
 
         default:
             return false;

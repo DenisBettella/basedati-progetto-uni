@@ -28,5 +28,19 @@
     </tbody></table></div><?php else: ?>
         <p class="notice">Non risultano corse acquistabili per la tratta e la data selezionate.</p>
     <?php endif; ?>
+<?php elseif ($corseFuture): ?>
+    <h2>Tutte le corse disponibili</h2>
+    <div class="panel"><table><thead><tr><th>Convoglio</th><th>Data</th><th>Partenza</th><th>Arrivo</th><th>Durata</th><th></th></tr></thead><tbody>
+        <?php foreach ($corseFuture as $corsa): ?>
+            <?php $durata = (strtotime($corsa['OraArrivoPrevista']) - strtotime($corsa['OraPartenzaPrevista'])) / 60; ?>
+            <tr><td><?= h($corsa['NomeConvoglio']) ?></td><td><?= h($corsa['DataCorsa']) ?></td>
+                <td><?= h($corsa['StazionePartenza']) ?> · <?= h(substr($corsa['OraPartenzaPrevista'], 0, 5)) ?></td>
+                <td><?= h($corsa['StazioneArrivo']) ?> · <?= h(substr($corsa['OraArrivoPrevista'], 0, 5)) ?></td>
+                <td><?= max(0, (int) $durata) ?> min</td>
+                <td><a class="button" href="?action=prenota&idCorsa=<?= (int) $corsa['IdCorsa'] ?>&amp;partenza=<?= (int) $corsa['IdStazionePartenza'] ?>&amp;arrivo=<?= (int) $corsa['IdStazioneArrivo'] ?>">Scegli posto</a></td></tr>
+        <?php endforeach; ?>
+    </tbody></table></div>
+<?php elseif (!$ricercaEseguita): ?>
+    <p class="notice">Al momento non risultano corse programmate.</p>
 <?php endif; ?>
 <p class="muted">Tariffa: 1,00 € per km percorso. L’orario pubblicato considera una velocità media di 50 km/h.</p>

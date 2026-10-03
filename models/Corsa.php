@@ -163,12 +163,22 @@ class Corsa
     {
         return $this->connessione->query(
             "SELECT c.IdCorsa, c.DataCorsa, cv.Denominazione AS NomeConvoglio,
-                    MIN(f.OraPartenzaPrevista) AS OraPartenzaPrevista,
-                    MAX(f.OraArrivoPrevista) AS OraArrivoPrevista
+                    fp.IdStazione AS IdStazionePartenza, sp.NomeStazione AS StazionePartenza,
+                    fp.OraPartenzaPrevista, fa.IdStazione AS IdStazioneArrivo,
+                    sa.NomeStazione AS StazioneArrivo, fa.OraArrivoPrevista
              FROM CORSA c JOIN CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
-             JOIN FERMATA f ON f.IdCorsa = c.IdCorsa
+             JOIN FERMATA fp ON fp.IdCorsa = c.IdCorsa
+                 AND fp.OrdineFermata = (
+                     SELECT MIN(f1.OrdineFermata) FROM FERMATA f1 WHERE f1.IdCorsa = c.IdCorsa
+                 )
+             JOIN STAZIONE sp ON sp.IdStazione = fp.IdStazione
+             JOIN FERMATA fa ON fa.IdCorsa = c.IdCorsa
+                 AND fa.OrdineFermata = (
+                     SELECT MAX(f2.OrdineFermata) FROM FERMATA f2 WHERE f2.IdCorsa = c.IdCorsa
+                 )
+             JOIN STAZIONE sa ON sa.IdStazione = fa.IdStazione
              WHERE c.DataCorsa >= CURRENT_DATE AND c.StatoCorsa = 'Programmata'
-             GROUP BY c.IdCorsa ORDER BY c.DataCorsa, OraPartenzaPrevista"
+             ORDER BY c.DataCorsa, fp.OraPartenzaPrevista"
         )->fetchAll();
     }
 

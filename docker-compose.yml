@@ -1,8 +1,8 @@
 services:
   db:
     image: mariadb:5.5
-    platform: linux/amd64
-    container_name: uni_mariadb_55
+    container_name: "${COMPOSE_PROJECT_NAME}-mysql"
+    build: docker/db-mariadb
     restart: always
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
@@ -20,8 +20,7 @@ services:
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin:5.1.0
-    platform: linux/amd64
-    container_name: uni_phpmyadmin
+    container_name: "${COMPOSE_PROJECT_NAME}-phpmyadmin"
     restart: always
     ports:
       - "8080:80"
@@ -31,10 +30,10 @@ services:
 
   php:
     build: .
-    container_name: uni_php_74
+    container_name: "${COMPOSE_PROJECT_NAME}-php-apache"
     restart: always
     ports:
-      - "8000:80"
+      - "${HTTP_FORWARD_PORT:-8000}:80"
     volumes:
       - .:/var/www/html
     environment:

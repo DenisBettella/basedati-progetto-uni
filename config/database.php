@@ -8,16 +8,16 @@ class Database {
     public function __construct()
     {
         $this->host = getenv('DB_HOST') ?: '127.0.0.1';
-        $this->dbName = getenv('DB_NAME') ?: 'sft_db';
-        $this->username = getenv('DB_USER') ?: 'root';
+        $this->nomeDatabase = getenv('DB_NAME') ?: 'sft_db';
+        $this->nomeUtente = getenv('DB_USER') ?: 'root';
         $this->password = getenv('DB_PASSWORD') ?: '';
     }
 
     public function ottieniConnessione(): PDO
     {
         return new PDO(
-            "mysql:host={$this->host};dbname={$this->dbName};charset=utf8mb4",
-            $this->username,
+            "mysql:host={$this->host};dbname={$this->nomeDatabase};charset=utf8mb4",
+            $this->nomeUtente,
             $this->password,
             [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,

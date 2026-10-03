@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-// Funzioni di supporto per la lettura e la validazione delle richieste.
+// Funzioni di supporto per la lettura e la validazione delle richieste
+// Controlla che il numero sia un intero positivo
 function intero_positivo($valore, string $etichetta): int
 {
     $interpretato = filter_var($valore, FILTER_VALIDATE_INT);
@@ -11,6 +12,7 @@ function intero_positivo($valore, string $etichetta): int
     return $interpretato;
 }
 
+// Controlla che chiamata sia POST (e non GET ad esempio)
 function richiedi_post(): void
 {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -20,6 +22,7 @@ function richiedi_post(): void
     verifica_csrf();
 }
 
+// Verifica che il dato inserito faccia parte di un range di possibilità definito
 function uno_tra(array $data, string $chiave, array $valori, string $etichetta): string
 {
     $valore = $data[$chiave] ?? '';
@@ -29,6 +32,7 @@ function uno_tra(array $data, string $chiave, array $valori, string $etichetta):
     return $valore;
 }
 
+// Data una stringa "" separa fila e numero posto
 function leggi_posto(string $valore): array
 {
     $parti = explode('|', $valore, 2);

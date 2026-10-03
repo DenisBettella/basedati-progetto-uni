@@ -4,9 +4,11 @@
 body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--paper); }
 header { background:linear-gradient(120deg,var(--navy),#0a4876); color:white; padding:1rem max(1.25rem,calc((100vw - 1120px)/2)); border-bottom:3px solid var(--gold); }
 header a { color:white; text-decoration:none; }
-.brand { display:flex; align-items:center; gap:.6rem; font:700 1.25rem Georgia,serif; letter-spacing:.04em; }
+.header-top { display:flex; align-items:center; justify-content:space-between; gap:1.5rem; width:100%; }
+.brand { display:flex; align-items:center; gap:.6rem; flex:1 1 auto; min-width:0; font:700 1.25rem Georgia,serif; letter-spacing:.04em; }
 .brand img { height:2.4rem; width:auto; display:block; filter:drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
 nav { display:flex; flex-wrap:wrap; gap:.9rem 1.2rem; align-items:center; margin-top:.7rem; }
+nav.account-nav { justify-content:flex-end; margin-top:0; }
 nav a:hover, nav button:hover { color:var(--gold); }
 nav form { margin:0; } nav button { color:white; border:0; background:none; font:inherit; cursor:pointer; padding:0; }
 main { max-width:1120px; margin:2rem auto; padding:0 1rem 3rem; }

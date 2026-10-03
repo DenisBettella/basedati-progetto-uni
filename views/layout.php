@@ -16,7 +16,20 @@ unset($_SESSION['dati_precedenti']);
 </head>
 <body>
 <header>
-    <a class="brand" href="?action=home"><img src="assets/logo-mark.png" alt="Logo SFT"> SFT · Società Ferroviaria Turistica</a>
+    <div class="header-top">
+        <a class="brand" href="?action=home"><img src="assets/logo-mark.png" alt="Logo SFT"> SFT · Società Ferroviaria Turistica</a>
+        <?php if ($utente): ?>
+            <span><?= h($utente['Nome']) ?> (<?= h($utente['Ruolo']) ?>)</span>
+            <form method="post" action="?action=logout" class="inline">
+                <?= campo_csrf() ?><button class="secondary" type="submit">Esci</button>
+            </form>
+        <?php else: ?>
+            <nav class="account-nav" aria-label="Accesso">
+                <a href="?action=login">Accedi</a>
+                <a href="?action=registrati">Registrati</a>
+            </nav>
+        <?php endif; ?>
+    </div>
     <nav aria-label="Navigazione principale">
         <a href="?action=stazioni">Linea e stazioni</a>
         <a href="?action=materiale">Treni storici</a>
@@ -29,14 +42,6 @@ unset($_SESSION['dati_precedenti']);
         <?php endif; ?>
         <?php if ($utente && $utente['Ruolo'] === 'OperatoreEsercizio'): ?>
             <a href="?action=esercizio">Ufficio esercizio</a>
-        <?php endif; ?>
-        <?php if ($utente): ?>
-            <span><?= h($utente['Nome']) ?> (<?= h($utente['Ruolo']) ?>)</span>
-            <form method="post" action="?action=logout" class="inline">
-                <?= campo_csrf() ?><button class="secondary" type="submit">Esci</button>
-            </form>
-        <?php else: ?>
-            <a href="?action=login">Accedi</a><a href="?action=registrati">Registrati</a>
         <?php endif; ?>
     </nav>
 </header>

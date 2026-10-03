@@ -3,7 +3,6 @@ services:
     image: mariadb:5.5
     platform: linux/amd64
     container_name: "${COMPOSE_PROJECT_NAME}-mysql"
-    build: docker/db-mariadb
     restart: always
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
@@ -38,7 +37,7 @@ services:
     ports:
       - "${HTTP_FORWARD_PORT:-8000}:80"
     volumes:
-      - .:/var/www/html
+      - .:/var/www
     environment:
       DB_NAME: "${DB_NAME}"
       DB_HOST: "${DB_HOST:-localhost}"

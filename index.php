@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../config/helpers.php';
-require_once __DIR__ . '/../config/request.php';
-require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../models/Corsa.php';
-require_once __DIR__ . '/../models/Biglietto.php';
-require_once __DIR__ . '/../routes/pubblico.php';
-require_once __DIR__ . '/../routes/cliente.php';
-require_once __DIR__ . '/../routes/admin.php';
-require_once __DIR__ . '/../routes/esercizio.php';
+require_once __DIR__ . '/config/helpers.php';
+require_once __DIR__ . '/config/request.php';
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/models/Corsa.php';
+require_once __DIR__ . '/models/Biglietto.php';
+require_once __DIR__ . '/routes/pubblico.php';
+require_once __DIR__ . '/routes/cliente.php';
+require_once __DIR__ . '/routes/admin.php';
+require_once __DIR__ . '/routes/esercizio.php';
 
 // Front controller: ogni area del sito ha il proprio file in routes/.
 try {

@@ -16,7 +16,7 @@ docker compose up --build
 
 Al primo avvio, lo script `config/init.sql` crea lo schema e carica stazioni, sub-tratte, rotabili, posti, composizioni e account dimostrativi. Lo script viene eseguito solo quando il volume database è vuoto. Per l’uso locale si possono configurare `DB_ROOT_PASSWORD`, `DB_NAME` e `PAYMENT_MODE` tramite variabili d’ambiente; il valore predefinito di `PAYMENT_MODE` è `demo`.
 
-Le versioni di PHP, MariaDB e phpMyAdmin sono quelle previste dalla specifica di progetto (`php:7.4-apache`, `mariadb:5.5`, `phpmyadmin/phpmyadmin:5.1.0`) e non vanno aggiornate. Il codice applicativo è scritto per essere compatibile con PHP 7.4 e lo script `config/init.sql` evita funzioni finestra (`ROW_NUMBER() OVER`) non supportate da MariaDB 5.5, sostituite con una variabile di sessione incrementata su una subquery ordinata. L'immagine `php` viene comunque ricostruita tramite `Dockerfile` (basato su `php:7.4-apache`) per abilitare l'estensione `pdo_mysql`, `mod_rewrite` e impostare `public/` come document root.
+Le versioni di PHP, MariaDB e phpMyAdmin sono quelle previste dalla specifica di progetto (`php:7.4-apache`, `mariadb:5.5`, `phpmyadmin/phpmyadmin:5.1.0`) e non vanno aggiornate. Il codice applicativo è scritto per essere compatibile con PHP 7.4 e lo script `config/init.sql` evita funzioni finestra (`ROW_NUMBER() OVER`) non supportate da MariaDB 5.5, sostituite con una variabile di sessione incrementata su una subquery ordinata. L'immagine `php` viene comunque ricostruita tramite `Dockerfile` (basato su `php:7.4-apache`) per abilitare l'estensione `pdo_mysql`, `mod_rewrite` e impostare la radice del progetto come document root.
 
 ### Account dimostrativi
 
@@ -31,8 +31,8 @@ Queste credenziali sono esclusivamente per lo sviluppo locale e vanno cambiate p
 
 | Percorso | Contenuto |
 |---|---|
-| `public/index.php` | Punto di ingresso: carica i file, smista l'azione (`?action=…`) e gestisce gli errori |
-| `public/assets/` | `style.css` (unico foglio di stile), logo e favicon |
+| `index.php` | Punto di ingresso: carica i file, smista l'azione (`?action=…`) e gestisce gli errori |
+| `assets/` | `style.css` (unico foglio di stile), logo e favicon |
 | `routes/` | Un file per area: `pubblico.php`, `cliente.php`, `admin.php`, `esercizio.php` |
 | `models/Corsa.php` | Pianificazione corse: percorso, binario unico, continuità del convoglio |
 | `models/Biglietto.php` | Acquisto, modifica e annullamento con posto su ogni sub-tratta |

@@ -42,6 +42,7 @@ function leggi_posto(string $valore): array
     return [$parti[0], intero_positivo($parti[1], 'Numero posto')];
 }
 
+// Gestione centralizzata errori
 function mostra_errore(Throwable $errore): void
 {
     $codiceHttp = http_response_code();
@@ -77,9 +78,9 @@ function url_ritorno_form(string $azione, array $datiPost): ?string
         case 'annulla':
             return '?action=storico';
         case 'salva-convoglio':
-            return '?action=esercizio' . ($intero('id') ? '&modificaConvoglio=' . $intero('id') : '');
+            return '?action=esercizio' . ($intero('id') ? '&modificaConvoglio=' . $intero('id') : '') . '#crea-convoglio';
         case 'salva-corsa':
-            return '?action=esercizio' . ($intero('id') ? '&modificaCorsa=' . $intero('id') : '');
+            return '?action=esercizio' . ($intero('id') ? '&modificaCorsa=' . $intero('id') : '') . '#pianifica-corsa';
         case 'elimina-convoglio':
         case 'elimina-corsa':
         case 'approva-richiesta':

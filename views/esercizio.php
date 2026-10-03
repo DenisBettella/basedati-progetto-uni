@@ -4,8 +4,13 @@
 <?php foreach ($inventario as $r): ?><tr><td><?= h($r['Matricola']) ?></td><td><?= h($r['Tipologia']) ?></td><td><?= h($r['Denominazione']) ?></td><td><?= (int) $r['PostiTotali'] ?></td><td><?= h($r['Convoglio'] ?? 'Disponibile') ?></td></tr><?php endforeach; ?>
 </tbody></table></div>
 
-<h2><?= $editConvoglio ? 'Modifica composizione' : 'Crea convoglio' ?></h2>
-<div class="panel"><form method="post" action="?action=salva-convoglio">
+<h2 id="crea-convoglio"><?= $editConvoglio ? 'Modifica composizione' : 'Crea convoglio' ?></h2>
+<div class="panel">
+    <?php if (isset($_SESSION['messaggio_convoglio'])): ?>
+        <div class="notice <?= h($_SESSION['messaggio_convoglio']['tipo']) ?>" role="<?= $_SESSION['messaggio_convoglio']['tipo'] === 'error' ? 'alert' : 'status' ?>"><?= h($_SESSION['messaggio_convoglio']['testo']) ?></div>
+        <?php unset($_SESSION['messaggio_convoglio']); ?>
+    <?php endif; ?>
+    <form method="post" action="?action=salva-convoglio">
     <?= campo_csrf() ?>
     <?php if ($editConvoglio): ?><input type="hidden" name="id" value="<?= (int) $editConvoglio['CodConvoglio'] ?>"><?php endif; ?>
     <div class="form-grid">
@@ -21,24 +26,33 @@
         <?php endif; ?>
     </div>
     <label>Rotabili (seleziona almeno una motrice e un veicolo passeggeri)</label>
-    <div class="grid"><?php foreach ($rotabiliDisponibili as $r): ?>
-        <label class="card checkbox-card"><input type="checkbox" name="rotabili[]" value="<?= h($r['Matricola']) ?>"
-            <?= in_array($r['Matricola'], $rotabiliSelezionati, true) ? 'checked' : '' ?>>
-            <?= h($r['Matricola']) ?> · <?= h($r['Tipologia']) ?> · <?= h($r['Denominazione']) ?> (<?= (int) $r['PostiTotali'] ?> posti)
-        </label>
-    <?php endforeach; ?></div>
+    <?php if (count($rotabiliDisponibili) === 0): ?>
+        <div class="notice error" role="alert">Non ci sono rotabili disponibili per comporre un convoglio.</div>
+    <?php else: ?>
+        <div class="grid"><?php foreach ($rotabiliDisponibili as $r): ?>
+            <label class="card checkbox-card"><input type="checkbox" name="rotabili[]" value="<?= h($r['Matricola']) ?>"
+                <?= in_array($r['Matricola'], $rotabiliSelezionati, true) ? 'checked' : '' ?>>
+                <?= h($r['Matricola']) ?> · <?= h($r['Tipologia']) ?> · <?= h($r['Denominazione']) ?> (<?= (int) $r['PostiTotali'] ?> posti)
+            </label>
+        <?php endforeach; ?></div>
+    <?php endif; ?>
     <p class="muted">La composizione viene ordinata con la motrice in testa. Le automotrici possono viaggiare isolate o con carrozze; i rotabili già assegnati ad altri convogli non sono selezionabili.</p>
-    <p><button type="submit">Salva composizione</button><?php if ($editConvoglio): ?> <a class="button secondary" href="?action=esercizio">Annulla</a><?php endif; ?></p>
+    <p><button type="submit" <?= count($rotabiliDisponibili) === 0 ? 'disabled' : '' ?>>Salva composizione</button><?php if ($editConvoglio): ?> <a class="button secondary" href="?action=esercizio">Annulla</a><?php endif; ?></p>
 </form></div>
 <h2>Convogli</h2>
 <div class="panel"><table><thead><tr><th>Convoglio</th><th>Stato e posizione</th><th>Composizione</th><th>Azioni</th></tr></thead><tbody>
 <?php foreach ($convogli as $c): ?><tr><td><?= h($c['Denominazione']) ?></td><td><?= h($c['Stato']) ?><br><?= h($c['NomeStazione'] ?? 'Posizione non indicata') ?></td><td><?= h($c['Composizione'] ?? 'Vuoto') ?></td>
-    <td class="actions"><a class="button secondary" href="?action=esercizio&modificaConvoglio=<?= (int) $c['CodConvoglio'] ?>">Modifica</a>
+    <td class="actions"><a class="button secondary" href="?action=esercizio&modificaConvoglio=<?= (int) $c['CodConvoglio'] ?>#crea-convoglio">Modifica</a>
     <form method="post" action="?action=elimina-convoglio" onsubmit="return confirm('Eliminare il convoglio?')"><?= campo_csrf() ?><input type="hidden" name="id" value="<?= (int) $c['CodConvoglio'] ?>"><button class="danger">Elimina</button></form></td></tr><?php endforeach; ?>
 </tbody></table></div>
 
-<h2><?= $editCorsa ? 'Modifica corsa' : 'Pianifica una corsa' ?></h2>
-<div class="panel"><form method="post" action="?action=salva-corsa">
+<h2 id="pianifica-corsa"><?= $editCorsa ? 'Modifica corsa' : 'Pianifica una corsa' ?></h2>
+<div class="panel">
+    <?php if (isset($_SESSION['messaggio_corsa'])): ?>
+        <div class="notice <?= h($_SESSION['messaggio_corsa']['tipo']) ?>" role="status"><?= h($_SESSION['messaggio_corsa']['testo']) ?></div>
+        <?php unset($_SESSION['messaggio_corsa']); ?>
+    <?php endif; ?>
+    <form method="post" action="?action=salva-corsa">
     <?= campo_csrf() ?>
     <?php if ($editCorsa): ?><input type="hidden" name="id" value="<?= (int) $editCorsa['IdCorsa'] ?>"><?php endif; ?>
     <div class="form-grid">
@@ -60,7 +74,7 @@
 <h2>Corse pianificate</h2>
 <div class="panel"><table><thead><tr><th>Servizio</th><th>Convoglio</th><th>Orario</th><th>Vendite</th><th>Azioni</th></tr></thead><tbody>
 <?php foreach ($corse as $c): ?><tr><td>#<?= (int) $c['IdCorsa'] ?> · <?= h($c['DataCorsa']) ?><br><?= h($c['Itinerario']) ?></td><td><?= h($c['NomeConvoglio']) ?></td><td><?= h($c['OraPartenza']) ?>–<?= h($c['OraArrivo']) ?></td><td><?= (int) $c['Biglietti'] ?> biglietti</td>
-    <td class="actions"><a class="button secondary" href="?action=esercizio&modificaCorsa=<?= (int) $c['IdCorsa'] ?>">Modifica</a>
+    <td class="actions"><a class="button secondary" href="?action=esercizio&modificaCorsa=<?= (int) $c['IdCorsa'] ?>#pianifica-corsa">Modifica</a>
     <?php if ((int) $c['Biglietti'] === 0): ?><form method="post" action="?action=elimina-corsa" onsubmit="return confirm('Eliminare la corsa?')"><?= campo_csrf() ?><input type="hidden" name="id" value="<?= (int) $c['IdCorsa'] ?>"><button class="danger">Elimina</button></form><?php endif; ?></td></tr>
 <?php endforeach; ?>
 </tbody></table></div>

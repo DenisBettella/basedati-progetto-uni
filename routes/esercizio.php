@@ -169,8 +169,8 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
                 $db->rollBack();
                 throw $errore;
             }
-            messaggio_flash('success', 'Composizione del convoglio salvata.');
-            reindirizza('?action=esercizio');
+            $_SESSION['messaggio_convoglio'] = ['tipo' => 'success', 'testo' => 'Composizione del convoglio salvata.'];
+            reindirizza('?action=esercizio#crea-convoglio');
 
         case 'elimina-convoglio':
             richiedi_post();
@@ -197,12 +197,13 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             $verso = intero_positivo($_POST['arrivo'] ?? null, 'Arrivo');
             if (isset($_POST['id']) && $_POST['id'] !== '') {
                 $corsaModel->modificaCorsa(intero_positivo($_POST['id'], 'Corsa'), $convoglioId, (int) $utente['IdUtente'], $data, $ora, $da, $verso);
-                messaggio_flash('success', 'Corsa aggiornata.');
+                $messaggioCorsa = 'Corsa aggiornata.';
             } else {
                 $corsaModel->creaCorsa($convoglioId, (int) $utente['IdUtente'], $data, $ora, $da, $verso);
-                messaggio_flash('success', 'Corsa pianificata.');
+                $messaggioCorsa = 'Corsa pianificata.';
             }
-            reindirizza('?action=esercizio');
+            $_SESSION['messaggio_corsa'] = ['tipo' => 'success', 'testo' => $messaggioCorsa];
+            reindirizza('?action=esercizio#pianifica-corsa');
 
         case 'elimina-corsa':
             richiedi_post();

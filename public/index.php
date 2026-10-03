@@ -34,12 +34,18 @@ try {
     }
     // Errori di validazione dei form: si torna al form con messaggio e dati inseriti (esclusa la password).
     if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && http_response_code() < 400) {
-        $urlRitorno = url_ritorno_form(is_string($_GET['action'] ?? null) ? $_GET['action'] : '', $_POST);
+        $azionePost = is_string($_GET['action'] ?? null) ? $_GET['action'] : '';
+        $urlRitorno = url_ritorno_form($azionePost, $_POST);
         if ($urlRitorno !== null) {
             $datiPrecedenti = $_POST;
             unset($datiPrecedenti['password'], $datiPrecedenti['_csrf']);
-            $_SESSION['dati_precedenti'] = ['form' => $_GET['action'], 'data' => $datiPrecedenti];
-            messaggio_flash('error', $errore->getMessage());
+            $_SESSION['dati_precedenti'] = ['form' => $azionePost, 'data' => $datiPrecedenti];
+            if ($azionePost === 'salva-corsa' || $azionePost === 'salva-convoglio') {
+                $sezione = $azionePost === 'salva-corsa' ? 'corsa' : 'convoglio';
+                $_SESSION['messaggio_' . $sezione] = ['tipo' => 'error', 'testo' => $errore->getMessage()];
+            } else {
+                messaggio_flash('error', $errore->getMessage());
+            }
             reindirizza($urlRitorno);
         }
     }

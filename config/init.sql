@@ -175,8 +175,6 @@ INSERT INTO STAZIONE (NomeStazione, KmProgressivo) VALUES
 ('Porto San Felice', 46.00),
 ('Villa San Felice', 54.68);
 
--- MariaDB 5.5 non supporta le funzioni finestra (ROW_NUMBER() OVER): si usa
--- una variabile di sessione incrementata su una subquery già ordinata.
 SET @ordineProgressivo := 0;
 INSERT INTO SUB_TRATTA (OrdineProgressivo, LunghezzaKm, IdStazionePartenza, IdStazioneArrivo)
 SELECT (@ordineProgressivo := @ordineProgressivo + 1), t.LunghezzaKm, t.IdStazionePartenza, t.IdStazioneArrivo

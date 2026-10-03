@@ -3,8 +3,8 @@
 <div class="panel"><form method="get">
     <input type="hidden" name="action" value="amministrazione">
     <div class="form-grid">
-        <div><label for="dal">Dal</label><input id="dal" type="text" name="dal" inputmode="numeric" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}" placeholder="DD-MM-YYYY" required value="<?= h(formatta_data($periodoDal)) ?>"></div>
-        <div><label for="al">Al</label><input id="al" type="text" name="al" inputmode="numeric" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}" placeholder="DD-MM-YYYY" required value="<?= h(formatta_data($periodoAl)) ?>"></div>
+        <div><label for="dal">Dal</label><input id="dal" type="date" name="dal" required value="<?= h($periodFrom) ?>"></div>
+        <div><label for="al">Al</label><input id="al" type="date" name="al" required value="<?= h($periodTo) ?>"></div>
     </div>
     <p><button type="submit">Aggiorna periodo</button></p>
 </form></div>

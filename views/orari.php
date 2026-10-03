@@ -3,7 +3,7 @@
     <form method="get">
         <input type="hidden" name="action" value="orari">
         <div class="form-grid">
-            <div><label for="data">Data di viaggio</label><input id="data" type="text" name="data" inputmode="numeric" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}" placeholder="DD-MM-YYYY" required value="<?= h(formatta_data($dataViaggio)) ?>"></div>
+            <div><label for="data">Data di viaggio</label><input id="data" type="date" name="data" required value="<?= h($dataViaggio) ?>"></div>
             <div><label for="partenza">Da</label><select id="partenza" name="partenza" required><option value="">Seleziona una stazione</option>
                 <?php foreach ($stazioni as $s): ?><option value="<?= (int) $s['IdStazione'] ?>" <?= (string) $partenza === (string) $s['IdStazione'] ? 'selected' : '' ?>><?= h($s['NomeStazione']) ?></option><?php endforeach; ?>
             </select></div>

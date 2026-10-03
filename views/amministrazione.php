@@ -34,7 +34,7 @@
 <div class="panel"><form method="post" action="?action=richiesta-corsa">
     <?= campo_csrf() ?>
     <div class="form-grid">
-        <div><label>Data</label><input type="text" name="data" inputmode="numeric" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}" placeholder="DD-MM-YYYY" required></div>
+        <div><label>Data</label><input type="date" name="data" required></div>
         <div><label>Ora di partenza</label><input type="time" name="ora" required></div>
         <div><label>Da</label><select name="partenza" required><?php foreach ($stazioni as $s): ?><option value="<?= (int) $s['IdStazione'] ?>"><?= h($s['NomeStazione']) ?></option><?php endforeach; ?></select></div>
         <div><label>A</label><select name="arrivo" required><?php foreach ($stazioni as $s): ?><option value="<?= (int) $s['IdStazione'] ?>"><?= h($s['NomeStazione']) ?></option><?php endforeach; ?></select></div>

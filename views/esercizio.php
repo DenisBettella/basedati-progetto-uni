@@ -56,7 +56,7 @@
     <?= campo_csrf() ?>
     <?php if ($editCorsa): ?><input type="hidden" name="id" value="<?= (int) $editCorsa['IdCorsa'] ?>"><?php endif; ?>
     <div class="form-grid">
-        <div><label>Data</label><input type="text" name="data" inputmode="numeric" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}" placeholder="DD-MM-YYYY" required value="<?= isset($editCorsa['DataCorsa']) ? h(formatta_data($editCorsa['DataCorsa'])) : '' ?>"></div>
+        <div><label>Data</label><input type="date" name="data" required value="<?= h($editCorsa['DataCorsa'] ?? '') ?>"></div>
         <div><label>Ora di partenza</label><input type="time" name="ora" required value="<?= h($editCorsa['OraPartenza'] ?? '') ?>"></div>
         <div><label>Convoglio</label><select name="convoglio" required><?php foreach ($convogli as $c): ?>
             <option value="<?= (int) $c['CodConvoglio'] ?>" <?= (int) ($editCorsa['CodConvoglio'] ?? 0) === (int) $c['CodConvoglio'] ? 'selected' : '' ?>><?= h($c['Denominazione']) ?></option>

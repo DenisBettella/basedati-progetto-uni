@@ -370,3 +370,32 @@ footer img {
 .grid.spaced {
     margin-top: 1.2rem;
 }
+.login-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.login-layout > .panel {
+    max-width: none;
+    margin: 0;
+}
+
+.login-layout table {
+    min-width: 0;
+    table-layout: auto;
+    font-size: .9rem;
+}
+
+.login-layout th,
+.login-layout td {
+    padding: .5rem;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+    .login-layout {
+        grid-template-columns: 1fr;
+    }
+}

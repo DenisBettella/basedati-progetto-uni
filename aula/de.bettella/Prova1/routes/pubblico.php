@@ -85,8 +85,16 @@ function route_pubblico(string $azione, PDO $db, Corsa $corsaModel, Biglietto $b
                         }
                         throw $e;
                     }
-                    messaggio_flash('success', 'Account creato. Ora puoi accedere.');
-                    reindirizza('?action=login');
+                    session_regenerate_id(true);
+                    $_SESSION['user'] = [
+                        'IdUtente' => (int) $db->lastInsertId(),
+                        'Nome' => $nome,
+                        'Cognome' => $cognome,
+                        'Email' => $email,
+                        'Ruolo' => 'Cliente',
+                    ];
+                    messaggio_flash('success', 'Account creato. Sei già connesso.');
+                    reindirizza('?action=home');
                 }
                 $query = $db->prepare('SELECT IdUtente, Nome, Cognome, Email, Password, Ruolo FROM UTENTE WHERE Email = :email');
                 $query->execute([':email' => $email]);

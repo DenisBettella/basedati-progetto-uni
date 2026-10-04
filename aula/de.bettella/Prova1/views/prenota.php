@@ -34,17 +34,8 @@
                             <?php foreach ($posti as $posto): ?><option value="<?= h($posto['MatricolaRotabile'] . '|' . $posto['NumeroPosto']) ?>"><?= h($posto['MatricolaRotabile']) ?> · Posto <?= (int) $posto['NumeroPosto'] ?></option><?php endforeach; ?>
                         </select></div>
                     </div>
-                    <?php if (pagamento_abilitato()): ?>
-                        <?php if (pagamento_paysteam()): ?>
-                            <p class="notice">Dopo la conferma verrai portato su Pay Steam per autorizzare il pagamento. Il posto resta riservato per 30 minuti.</p>
-                            <p><button type="submit">Prenota e paga con Pay Steam</button></p>
-                        <?php else: ?>
-                            <p class="notice">Pagamento dimostrativo: non viene effettuato alcun addebito reale.</p>
-                            <p><button type="submit">Conferma prenotazione</button></p>
-                        <?php endif; ?>
-                    <?php else: ?>
-                        <p class="notice error">Il gateway Pay Steam non è configurato: gli acquisti sono temporaneamente disabilitati.</p>
-                    <?php endif; ?>
+                    <p class="notice">Dopo la conferma verrai portato su Pay Steam per autorizzare il pagamento. Il posto resta riservato per 30 minuti.</p>
+                    <p><button type="submit">Prenota e paga con Pay Steam</button></p>
                 </form>
             <?php else: ?><p class="notice">Non ci sono posti disponibili per l’intero percorso selezionato.</p><?php endif; ?>
         <?php elseif ($partenza && $arrivo): ?>

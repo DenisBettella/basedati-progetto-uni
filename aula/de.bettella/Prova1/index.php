@@ -17,9 +17,7 @@ try {
     $db = (new Database())->ottieniConnessione();
     $corsaModel = new Corsa($db);
     $bigliettoModel = new Biglietto($db);
-    if (pagamento_paysteam()) {
-        $bigliettoModel->rilasciaPrenotazioniScadute();
-    }
+    $bigliettoModel->rilasciaPrenotazioniScadute();
     $azione = is_string($_GET['action'] ?? null) ? $_GET['action'] : 'home';
 
     $gestita = route_pubblico($azione, $db, $corsaModel, $bigliettoModel)

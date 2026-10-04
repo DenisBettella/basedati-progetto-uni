@@ -48,9 +48,6 @@ class Biglietto
         string $matricolaRotabile,
         int $numeroPosto
     ): void {
-        if (!pagamento_abilitato()) {
-            throw new RuntimeException('Il gateway di pagamento non è configurato per ricalcolare prenotazioni.');
-        }
         $this->connessione->beginTransaction();
         try {
             $blocco = $this->connessione->prepare(
@@ -74,12 +71,10 @@ class Biglietto
                 $numeroPosto
             );
             $tariffa = $this->calcolaImporto($dettagli['KmPartenza'], $dettagli['KmArrivo']);
-            if (pagamento_paysteam()) {
-                $importoAttuale = $this->connessione->prepare('SELECT Importo FROM BIGLIETTO WHERE IdBiglietto = :id');
-                $importoAttuale->execute([':id' => $idBiglietto]);
-                if (abs((float) $importoAttuale->fetchColumn() - $tariffa) > 0.004) {
-                    throw new RuntimeException('Il nuovo percorso ha un prezzo diverso: annulla il biglietto (con rimborso) e prenotane uno nuovo.');
-                }
+            $importoAttuale = $this->connessione->prepare('SELECT Importo FROM BIGLIETTO WHERE IdBiglietto = :id');
+            $importoAttuale->execute([':id' => $idBiglietto]);
+            if (abs((float) $importoAttuale->fetchColumn() - $tariffa) > 0.004) {
+                throw new RuntimeException('Il nuovo percorso ha un prezzo diverso: annulla il biglietto (con rimborso) e prenotane uno nuovo.');
             }
             $aggiorna = $this->connessione->prepare(
                 'UPDATE BIGLIETTO SET IdCorsa = :corsa, IdStazionePartenza = :partenza,
@@ -109,9 +104,6 @@ class Biglietto
     // Regola: l'annullamento libera i posti su tutte le sub-tratte e conserva il biglietto in storico.
     public function cancellaBiglietto(int $idBiglietto, int $idUtente): void
     {
-        if (!pagamento_abilitato()) {
-            throw new RuntimeException('Il gateway di pagamento non è configurato per elaborare rimborsi.');
-        }
         $this->connessione->beginTransaction();
         try {
             $blocco = $this->connessione->prepare(
@@ -254,10 +246,7 @@ class Biglietto
         string $matricolaRotabile,
         int $numeroPosto
     ): int {
-        if (!pagamento_abilitato()) {
-            throw new RuntimeException('Il gateway di pagamento Pay Steam non è configurato: la prenotazione non è stata completata.');
-        }
-        $inAttesa = pagamento_paysteam();
+        $inAttesa = true;
         $dettagli = $this->convalidaDisponibilita(
             $idCorsa,
             $idPartenza,

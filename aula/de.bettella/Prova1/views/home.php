@@ -12,7 +12,4 @@
     <article class="card"><h2>Treni storici</h2><p>Locomotive a vapore, carrozze d’epoca e automotrici compongono il parco rotabili SFT.</p><a href="?action=materiale">Esplora il parco →</a></article>
     <article class="card"><h2>Orari e biglietti</h2><p>Cerca una data e una tratta, scegli il tuo posto e acquista online.</p><a href="?action=orari">Consulta le corse →</a></article>
 </section>
-<?php if (pagamento_modalita() === 'demo'): ?>
-    <p class="notice">Ambiente dimostrativo: gli acquisti registrano una transazione di prova e non addebitano pagamenti reali.</p>
-<?php endif; ?>
 

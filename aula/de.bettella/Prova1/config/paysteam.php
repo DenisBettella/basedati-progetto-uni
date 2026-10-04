@@ -3,21 +3,6 @@ declare(strict_types=1);
 
 // Integrazione con Pay Steam (Prova2): le chiamate server-side usano cURL, il cliente viene portato al checkout dal browser.
 
-function pagamento_modalita(): string
-{
-    return getenv('PAYMENT_MODE') ?: 'paysteam';
-}
-
-function pagamento_abilitato(): bool
-{
-    return in_array(pagamento_modalita(), ['demo', 'paysteam'], true);
-}
-
-function pagamento_paysteam(): bool
-{
-    return pagamento_modalita() === 'paysteam';
-}
-
 function paysteam_percorso(): string
 {
     return rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/' . (getenv('P2_DIR') ?: 'Prova2') . '/';
@@ -36,6 +21,7 @@ function paysteam_url_pubblico(): string
     return $schema . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . paysteam_percorso();
 }
 
+// Si può parametrizzare l'ID esercente sul quale versare i soldi
 function paysteam_id_esercente(): int
 {
     return (int) (getenv('PAYSTEAM_ID_ESERCENTE') ?: 1);

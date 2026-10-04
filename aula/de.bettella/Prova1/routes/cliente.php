@@ -58,23 +58,19 @@ function route_cliente(string $azione, PDO $db, Corsa $corsaModel, Biglietto $bi
                 $matricola,
                 $numeroPosto
             );
-            if (pagamento_paysteam()) {
-                $dati = $bigliettoModel->datiPagamento($idBiglietto);
-                try {
-                    $checkout = paysteam_avvia_pagamento(
-                        $dati['CodTransazione'],
-                        'Biglietto SFT ' . $dati['P'] . ' - ' . $dati['A'] . ' del ' . $dati['DataCorsa'],
-                        (float) $dati['Importo']
-                    );
-                } catch (Throwable $errore) {
-                    $bigliettoModel->applicaEsitoPagamento($dati['CodTransazione'], (int) $utente['IdUtente'], false);
-                    throw $errore;
-                }
-                header('Location: ' . $checkout);
-                exit;
+            $dati = $bigliettoModel->datiPagamento($idBiglietto);
+            try {
+                $checkout = paysteam_avvia_pagamento(
+                    $dati['CodTransazione'],
+                    'Biglietto SFT ' . $dati['P'] . ' - ' . $dati['A'] . ' del ' . $dati['DataCorsa'],
+                    (float) $dati['Importo']
+                );
+            } catch (Throwable $errore) {
+                $bigliettoModel->applicaEsitoPagamento($dati['CodTransazione'], (int) $utente['IdUtente'], false);
+                throw $errore;
             }
-            messaggio_flash('success', 'Prenotazione confermata. Biglietto #' . $idBiglietto . '.');
-            reindirizza('?action=storico');
+            header('Location: ' . $checkout);
+            exit;
 
         case 'esito-pagamento':
             $utente = richiedi_ruolo('Cliente');

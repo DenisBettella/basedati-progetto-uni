@@ -8,13 +8,11 @@
         <td><?= $b['MatricolaRotabile'] ? h($b['MatricolaRotabile']) . ' · ' . (int) $b['NumeroPosto'] : '—' ?></td>
         <td><?= number_format((float) $b['Importo'], 2, ',', '.') ?> €</td><td><?= h($b['StatoPagamento']) ?></td>
         <td><?php if ($b['StatoPagamento'] === 'Confermato' && $b['DataCorsa'] >= date('Y-m-d')): ?>
-            <?php if (pagamento_abilitato()): ?>
-                <div class="actions"><a class="button secondary" href="?action=modifica&id=<?= (int) $b['IdBiglietto'] ?>">Modifica</a>
-                <form method="post" action="?action=annulla" class="inline" onsubmit="return confirm('Annullare il biglietto e liberare il posto?')">
-                    <?= campo_csrf() ?><input type="hidden" name="id" value="<?= (int) $b['IdBiglietto'] ?>">
-                    <button class="danger" type="submit">Annulla</button>
-                </form></div>
-            <?php else: ?><span class="muted">Gateway di pagamento non configurato</span><?php endif; ?>
+            <div class="actions"><a class="button secondary" href="?action=modifica&id=<?= (int) $b['IdBiglietto'] ?>">Modifica</a>
+            <form method="post" action="?action=annulla" class="inline" onsubmit="return confirm('Annullare il biglietto e liberare il posto?')">
+                <?= campo_csrf() ?><input type="hidden" name="id" value="<?= (int) $b['IdBiglietto'] ?>">
+                <button class="danger" type="submit">Annulla</button>
+            </form></div>
         <?php endif; ?></td></tr>
 <?php endforeach; ?>
 </tbody></table></div><?php endif; ?>

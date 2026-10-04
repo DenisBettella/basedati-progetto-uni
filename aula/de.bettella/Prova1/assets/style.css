@@ -18,6 +18,19 @@ body {
     font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
     color: var(--ink);
     background: var(--paper);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+body > main {
+    flex: 1 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+body > footer {
+    flex-shrink: 0;
 }
 
 header {

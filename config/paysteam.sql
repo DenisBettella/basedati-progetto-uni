@@ -1,6 +1,14 @@
 -- Schema Pay Steam (Prova2). Idempotente: non tocca le tabelle SFT e può essere rieseguito su un database già popolato.
 --   docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < config/paysteam.sql
 
+SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS PS_UTENTE;
+DROP TABLE IF EXISTS PS_CONTO;
+DROP TABLE IF EXISTS PS_CARTA;
+DROP TABLE IF EXISTS PS_TRANSAZIONE;
+DROP TABLE IF EXISTS PS_MOVIMENTO;
+SET FOREIGN_KEY_CHECKS = 1;
+
 CREATE TABLE IF NOT EXISTS PS_UTENTE (
     IdUtente INT AUTO_INCREMENT PRIMARY KEY,
     Nome VARCHAR(80) NOT NULL,

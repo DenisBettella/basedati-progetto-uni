@@ -58,7 +58,41 @@ function route_cliente(string $azione, PDO $db, Corsa $corsaModel, Biglietto $bi
                 $matricola,
                 $numeroPosto
             );
+            if (pagamento_paysteam()) {
+                $dati = $bigliettoModel->datiPagamento($idBiglietto);
+                try {
+                    $checkout = paysteam_avvia_pagamento(
+                        $dati['CodTransazione'],
+                        'Biglietto SFT ' . $dati['P'] . ' - ' . $dati['A'] . ' del ' . $dati['DataCorsa'],
+                        (float) $dati['Importo']
+                    );
+                } catch (Throwable $errore) {
+                    $bigliettoModel->applicaEsitoPagamento($dati['CodTransazione'], (int) $utente['IdUtente'], false);
+                    throw $errore;
+                }
+                header('Location: ' . $checkout);
+                exit;
+            }
             messaggio_flash('success', 'Prenotazione confermata. Biglietto #' . $idBiglietto . '.');
+            reindirizza('?action=storico');
+
+        case 'esito-pagamento':
+            $utente = richiedi_ruolo('Cliente');
+            $cod = (string) ($_GET['idTransazione'] ?? '');
+            $pagato = ($_GET['esito'] ?? '') === 'OK';
+            $risultato = $bigliettoModel->applicaEsitoPagamento($cod, (int) $utente['IdUtente'], $pagato);
+            if ($risultato === 'confermato') {
+                messaggio_flash('success', 'Pagamento riuscito: prenotazione confermata.');
+            } elseif ($risultato === 'scaduto') {
+                try {
+                    paysteam_rimborsa($cod);
+                    messaggio_flash('error', 'La prenotazione era scaduta: il pagamento è stato rimborsato.');
+                } catch (Throwable $errore) {
+                    messaggio_flash('error', 'La prenotazione era scaduta; il rimborso non è riuscito: ' . $errore->getMessage());
+                }
+            } else {
+                messaggio_flash('error', 'Pagamento non riuscito: la prenotazione è stata annullata.');
+            }
             reindirizza('?action=storico');
 
         case 'storico':

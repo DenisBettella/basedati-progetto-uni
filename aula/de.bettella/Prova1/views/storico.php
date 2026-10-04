@@ -8,7 +8,7 @@
         <td><?= $b['MatricolaRotabile'] ? h($b['MatricolaRotabile']) . ' · ' . (int) $b['NumeroPosto'] : '—' ?></td>
         <td><?= number_format((float) $b['Importo'], 2, ',', '.') ?> €</td><td><?= h($b['StatoPagamento']) ?></td>
         <td><?php if ($b['StatoPagamento'] === 'Confermato' && $b['DataCorsa'] >= date('Y-m-d')): ?>
-            <?php if (getenv('PAYMENT_MODE') === 'demo'): ?>
+            <?php if (pagamento_abilitato()): ?>
                 <div class="actions"><a class="button secondary" href="?action=modifica&id=<?= (int) $b['IdBiglietto'] ?>">Modifica</a>
                 <form method="post" action="?action=annulla" class="inline" onsubmit="return confirm('Annullare il biglietto e liberare il posto?')">
                     <?= campo_csrf() ?><input type="hidden" name="id" value="<?= (int) $b['IdBiglietto'] ?>">

@@ -14,6 +14,7 @@ services:
     volumes:
       - db_data:/var/lib/mysql
       - ./config/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./config/paysteam.sql:/docker-entrypoint-initdb.d/02-paysteam.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=$${MYSQL_ROOT_PASSWORD}"]
       interval: 5s
@@ -46,7 +47,7 @@ services:
       DB_HOST: "${DB_HOST:-db}"
       DB_USER: "${DB_USER}"
       DB_PASSWORD: "${DB_PASSWORD}"
-      PAYMENT_MODE: ${PAYMENT_MODE:-demo}
+      PAYMENT_MODE: ${PAYMENT_MODE:-paysteam}
     depends_on:
       db:
         condition: service_healthy

@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/config/helpers.php';
 require_once __DIR__ . '/config/request.php';
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/config/paysteam.php';
 require_once __DIR__ . '/models/Corsa.php';
 require_once __DIR__ . '/models/Biglietto.php';
 require_once __DIR__ . '/routes/pubblico.php';
@@ -16,6 +17,9 @@ try {
     $db = (new Database())->ottieniConnessione();
     $corsaModel = new Corsa($db);
     $bigliettoModel = new Biglietto($db);
+    if (pagamento_paysteam()) {
+        $bigliettoModel->rilasciaPrenotazioniScadute();
+    }
     $azione = is_string($_GET['action'] ?? null) ? $_GET['action'] : 'home';
 
     $gestita = route_pubblico($azione, $db, $corsaModel, $bigliettoModel)

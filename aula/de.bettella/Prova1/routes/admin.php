@@ -53,7 +53,7 @@ function route_admin(string $azione, PDO $db, Corsa $corsaModel, Biglietto $bigl
             $riempimentoQuery = $db->prepare(
                 "SELECT c.IdCorsa, c.DataCorsa, cv.Denominazione AS NomeConvoglio,
                     sp.NomeStazione AS Partenza, sa.NomeStazione AS Arrivo,
-                    COUNT(DISTINCT CASE WHEN op.Stato = 'Confermato' THEN CONCAT(op.MatricolaRotabile, '-', op.NumeroPosto) END) AS Occupati,
+                    COUNT(DISTINCT CASE WHEN op.Stato IN ('Confermato', 'Prenotato') THEN CONCAT(op.MatricolaRotabile, '-', op.NumeroPosto) END) AS Occupati,
                     (SELECT COALESCE(SUM(m.PostiTotali), 0) FROM COMPOSIZIONE cp
                      JOIN MATERIALE_ROTABILE m ON m.Matricola = cp.MatricolaRotabile
                      WHERE cp.CodConvoglio = c.CodConvoglio) AS Capienza

@@ -1,41 +1,50 @@
 <?php
-// Mostra tutti gli errori sul browser per aiutarti nel debugging
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+declare(strict_types=1);
 
-echo "<!DOCTYPE html>
-<html lang='it'>
-<head>
-    <meta charset='UTF-8'>
-    <title>Test Server PHP</title>
-    <style>
-        body { font-family: sans-serif; line-height: 1.6; max-width: 600px; margin: 40px auto; padding: 20px; background: #f4f4f9; color: #333; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        h1 { color: #2c3e50; border-bottom: 2px solid #eee; padding-bottom: 10px; }
-        .success { color: #27ae60; font-weight: bold; }
-        .info { background: #e8f4fd; padding: 10px; border-left: 4px solid #3498db; margin: 10px 0; }
-    </style>
-</head>
-<body>
-    <div class='card'>
-        <h1>Esito del Test PHP</h1>
-        <p class='success'>✅ Se vedi questa pagina, PHP funziona correttamente sul server!</p>
-        
-        <div class='info'>
-            <strong>Versione PHP del server:</strong> " . PHP_VERSION . "
-        </div>";
+require_once __DIR__ . '/config/helpers.php';
+require_once __DIR__ . '/config/request.php';
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/models/Utente.php';
+require_once __DIR__ . '/models/Transazione.php';
+require_once __DIR__ . '/routes/pubblico.php';
+require_once __DIR__ . '/routes/conto.php';
+require_once __DIR__ . '/routes/checkout.php';
+require_once __DIR__ . '/routes/api.php';
 
-        // Verifica se l'estensione PDO (usata per i database) è attiva
-        echo "<p><strong>Verifica Database:</strong> ";
-        if (extension_loaded('pdo_mysql')) {
-            echo "<span class='success'>Disponibile (PDO MySQL è attivo)</span>";
-        } else {
-            echo "<span style='color: #c0392b;'>Non disponibile (Manca PDO MySQL)</span>";
+// Front controller di Pay Steam.
+$azione = is_string($_GET['action'] ?? null) ? $_GET['action'] : 'home';
+$percorsoApi = in_array($azione, ['api', 'api-rimborso'], true);
+
+try {
+    $db = (new Database())->ottieniConnessione();
+    $utenteModel = new Utente($db);
+    $transazioneModel = new Transazione($db);
+
+    $gestita = route_api($azione, $transazioneModel)
+        || route_pubblico($azione, $utenteModel)
+        || route_conto($azione, $transazioneModel)
+        || route_checkout($azione, $transazioneModel);
+    if (!$gestita) {
+        http_response_code(404);
+        throw new RuntimeException('Pagina non trovata.');
+    }
+} catch (Throwable $errore) {
+    if (!$errore instanceof RuntimeException) {
+        error_log((string) $errore);
+        http_response_code(500);
+        $errore = new RuntimeException('Si è verificato un errore interno. Riprova più tardi.');
+    }
+    if ($percorsoApi) {
+        if (http_response_code() < 400) {
+            http_response_code(400);
         }
-        echo "</p>";
-
-echo "  <p style='margin-top:20px; font-size: 0.9em; color: #7f8c8d;'>Percorso assoluto del file: " . __FILE__ . "</p>
-    </div>
-</body>
-</html>";
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['esito' => 'KO', 'errore' => $errore->getMessage()], JSON_UNESCAPED_UNICODE);
+    } elseif (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && http_response_code() < 400
+        && in_array($azione, ['login', 'registrati', 'aggiungi-carta'], true)) {
+        messaggio_flash('error', $errore->getMessage());
+        reindirizza($azione === 'aggiungi-carta' ? '?action=carte' : '?action=' . $azione);
+    } else {
+        mostra_errore($errore);
+    }
+}

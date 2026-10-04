@@ -122,7 +122,7 @@ class Corsa
                   WHERE op.IdCorsa = ? AND op.IdSubTratta IN ($segnaposto)
                     AND op.MatricolaRotabile = p.MatricolaRotabile
                     AND op.NumeroPosto = p.NumeroPosto
-                    AND op.Stato = 'Confermato'
+                    AND op.Stato IN ('Confermato', 'Prenotato')
               )
             ORDER BY comp.OrdineNelConvoglio, p.NumeroPosto
         ";

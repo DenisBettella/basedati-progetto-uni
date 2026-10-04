@@ -48,7 +48,7 @@ class Biglietto
         string $matricolaRotabile,
         int $numeroPosto
     ): void {
-        if (getenv('PAYMENT_MODE') !== 'demo') {
+        if (!pagamento_abilitato()) {
             throw new RuntimeException('Il gateway di pagamento non è configurato per ricalcolare prenotazioni.');
         }
         $this->connessione->beginTransaction();
@@ -74,6 +74,13 @@ class Biglietto
                 $numeroPosto
             );
             $tariffa = $this->calcolaImporto($dettagli['KmPartenza'], $dettagli['KmArrivo']);
+            if (pagamento_paysteam()) {
+                $importoAttuale = $this->connessione->prepare('SELECT Importo FROM BIGLIETTO WHERE IdBiglietto = :id');
+                $importoAttuale->execute([':id' => $idBiglietto]);
+                if (abs((float) $importoAttuale->fetchColumn() - $tariffa) > 0.004) {
+                    throw new RuntimeException('Il nuovo percorso ha un prezzo diverso: annulla il biglietto (con rimborso) e prenotane uno nuovo.');
+                }
+            }
             $aggiorna = $this->connessione->prepare(
                 'UPDATE BIGLIETTO SET IdCorsa = :corsa, IdStazionePartenza = :partenza,
                  IdStazioneArrivo = :arrivo, Importo = :importo WHERE IdBiglietto = :id'
@@ -102,19 +109,20 @@ class Biglietto
     // Regola: l'annullamento libera i posti su tutte le sub-tratte e conserva il biglietto in storico.
     public function cancellaBiglietto(int $idBiglietto, int $idUtente): void
     {
-        if (getenv('PAYMENT_MODE') !== 'demo') {
+        if (!pagamento_abilitato()) {
             throw new RuntimeException('Il gateway di pagamento non è configurato per elaborare rimborsi.');
         }
         $this->connessione->beginTransaction();
         try {
             $blocco = $this->connessione->prepare(
-                "SELECT b.IdBiglietto FROM BIGLIETTO b JOIN CORSA c ON c.IdCorsa = b.IdCorsa
+                "SELECT b.IdBiglietto, b.CodTransazione FROM BIGLIETTO b JOIN CORSA c ON c.IdCorsa = b.IdCorsa
                  WHERE b.IdBiglietto = :id AND b.IdUtente = :utente AND b.StatoPagamento = 'Confermato'
                    AND c.DataCorsa >= CURRENT_DATE
                  FOR UPDATE"
             );
             $blocco->execute([':id' => $idBiglietto, ':utente' => $idUtente]);
-            if (!$blocco->fetch()) {
+            $biglietto = $blocco->fetch();
+            if (!$biglietto) {
                 throw new RuntimeException('Biglietto non trovato o già annullato.');
             }
             $this->connessione->prepare('DELETE FROM OCCUPAZIONE_POSTO WHERE IdBiglietto = :id')
@@ -122,11 +130,82 @@ class Biglietto
             $this->connessione->prepare(
                 "UPDATE BIGLIETTO SET StatoPagamento = 'Annullato' WHERE IdBiglietto = :id"
             )->execute([':id' => $idBiglietto]);
+            // Rimborso prima del commit: se Pay Steam fallisce, il biglietto resta valido.
+            if (strpos((string) $biglietto['CodTransazione'], 'PS-') === 0) {
+                paysteam_rimborsa($biglietto['CodTransazione']);
+            }
             $this->connessione->commit();
         } catch (Throwable $errore) {
             $this->connessione->rollBack();
             throw $errore;
         }
+    }
+
+    // Dopo l'esito di Pay Steam: OK conferma biglietto e posti, KO annulla la prenotazione e libera i posti.
+    // Restituisce 'confermato', 'annullato' oppure 'scaduto' (pagato ma prenotazione già rilasciata: da rimborsare).
+    public function applicaEsitoPagamento(string $codTransazione, int $idUtente, bool $pagato): string
+    {
+        $this->connessione->beginTransaction();
+        try {
+            $q = $this->connessione->prepare(
+                'SELECT IdBiglietto, StatoPagamento FROM BIGLIETTO WHERE CodTransazione = :cod AND IdUtente = :utente FOR UPDATE'
+            );
+            $q->execute([':cod' => $codTransazione, ':utente' => $idUtente]);
+            $biglietto = $q->fetch();
+            if (!$biglietto) {
+                throw new RuntimeException('Prenotazione non trovata.');
+            }
+            $id = (int) $biglietto['IdBiglietto'];
+            if ($biglietto['StatoPagamento'] === 'Confermato') {
+                $this->connessione->commit();
+                return 'confermato';
+            }
+            if ($biglietto['StatoPagamento'] !== 'InAttesa') {
+                $this->connessione->commit();
+                return $pagato ? 'scaduto' : 'annullato';
+            }
+            if ($pagato) {
+                $this->connessione->prepare("UPDATE OCCUPAZIONE_POSTO SET Stato = 'Confermato' WHERE IdBiglietto = :id")->execute([':id' => $id]);
+                $this->connessione->prepare("UPDATE BIGLIETTO SET StatoPagamento = 'Confermato' WHERE IdBiglietto = :id")->execute([':id' => $id]);
+                $esito = 'confermato';
+            } else {
+                $this->connessione->prepare('DELETE FROM OCCUPAZIONE_POSTO WHERE IdBiglietto = :id')->execute([':id' => $id]);
+                $this->connessione->prepare("UPDATE BIGLIETTO SET StatoPagamento = 'Annullato' WHERE IdBiglietto = :id")->execute([':id' => $id]);
+                $esito = 'annullato';
+            }
+            $this->connessione->commit();
+            return $esito;
+        } catch (Throwable $errore) {
+            $this->connessione->rollBack();
+            throw $errore;
+        }
+    }
+
+    public function datiPagamento(int $idBiglietto): array
+    {
+        $q = $this->connessione->prepare(
+            "SELECT b.CodTransazione, b.Importo, c.DataCorsa, sp.NomeStazione AS P, sa.NomeStazione AS A
+             FROM BIGLIETTO b JOIN CORSA c ON c.IdCorsa = b.IdCorsa
+             JOIN STAZIONE sp ON sp.IdStazione = b.IdStazionePartenza
+             JOIN STAZIONE sa ON sa.IdStazione = b.IdStazioneArrivo
+             WHERE b.IdBiglietto = :id"
+        );
+        $q->execute([':id' => $idBiglietto]);
+        return $q->fetch();
+    }
+
+    // Le prenotazioni non pagate entro 30 minuti vengono annullate e i posti tornano disponibili.
+    public function rilasciaPrenotazioniScadute(): void
+    {
+        $this->connessione->exec(
+            "DELETE FROM OCCUPAZIONE_POSTO WHERE Stato = 'Prenotato' AND IdBiglietto IN (
+                SELECT IdBiglietto FROM BIGLIETTO WHERE StatoPagamento = 'InAttesa'
+                  AND DataEmissione < (NOW() - INTERVAL 30 MINUTE))"
+        );
+        $this->connessione->exec(
+            "UPDATE BIGLIETTO SET StatoPagamento = 'Annullato'
+             WHERE StatoPagamento = 'InAttesa' AND DataEmissione < (NOW() - INTERVAL 30 MINUTE)"
+        );
     }
 
     // Query di visualizzazione storico biglietti
@@ -175,9 +254,10 @@ class Biglietto
         string $matricolaRotabile,
         int $numeroPosto
     ): int {
-        if (getenv('PAYMENT_MODE') !== 'demo') {
+        if (!pagamento_abilitato()) {
             throw new RuntimeException('Il gateway di pagamento Pay Steam non è configurato: la prenotazione non è stata completata.');
         }
+        $inAttesa = pagamento_paysteam();
         $dettagli = $this->convalidaDisponibilita(
             $idCorsa,
             $idPartenza,
@@ -189,11 +269,12 @@ class Biglietto
         $inserimento = $this->connessione->prepare(
             "INSERT INTO BIGLIETTO
              (Importo, StatoPagamento, CodTransazione, IdUtente, IdCorsa, IdStazionePartenza, IdStazioneArrivo)
-             VALUES (:importo, 'Confermato', :transazione, :utente, :corsa, :partenza, :arrivo)"
+             VALUES (:importo, :stato, :transazione, :utente, :corsa, :partenza, :arrivo)"
         );
         $inserimento->execute([
             ':importo' => $tariffa,
-            ':transazione' => 'DEMO-' . bin2hex(random_bytes(12)),
+            ':stato' => $inAttesa ? 'InAttesa' : 'Confermato',
+            ':transazione' => ($inAttesa ? 'PS-' : 'DEMO-') . bin2hex(random_bytes(12)),
             ':utente' => $idUtente,
             ':corsa' => $idCorsa,
             ':partenza' => $idPartenza,
@@ -205,7 +286,8 @@ class Biglietto
             $idCorsa,
             $dettagli['subTratte'],
             $matricolaRotabile,
-            $numeroPosto
+            $numeroPosto,
+            $inAttesa ? 'Prenotato' : 'Confermato'
         );
         return $idBiglietto;
     }
@@ -263,7 +345,7 @@ class Biglietto
         $occupati = $this->connessione->prepare(
             "SELECT COUNT(*) FROM OCCUPAZIONE_POSTO
              WHERE IdCorsa = ? AND IdSubTratta IN ($segnaposto)
-               AND MatricolaRotabile = ? AND NumeroPosto = ? AND Stato = 'Confermato'"
+               AND MatricolaRotabile = ? AND NumeroPosto = ? AND Stato IN ('Confermato', 'Prenotato')"
         );
         $occupati->execute(array_merge([$idCorsa], $subTratte, [$matricolaRotabile, $numeroPosto]));
         if ((int) $occupati->fetchColumn() > 0) {
@@ -279,15 +361,17 @@ class Biglietto
         int $idCorsa,
         array $subTratte,
         string $matricolaRotabile,
-        int $numeroPosto
+        int $numeroPosto,
+        string $stato = 'Confermato'
     ): void {
         $istruzione = $this->connessione->prepare(
             "INSERT INTO OCCUPAZIONE_POSTO
              (Stato, IdBiglietto, IdCorsa, IdSubTratta, MatricolaRotabile, NumeroPosto)
-             VALUES ('Confermato', :biglietto, :corsa, :subtratta, :matricola, :posto)"
+             VALUES (:stato, :biglietto, :corsa, :subtratta, :matricola, :posto)"
         );
         foreach ($subTratte as $idSubTratta) {
             $istruzione->execute([
+                ':stato' => $stato,
                 ':biglietto' => $idBiglietto,
                 ':corsa' => $idCorsa,
                 ':subtratta' => $idSubTratta,

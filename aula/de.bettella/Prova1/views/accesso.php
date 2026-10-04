@@ -23,7 +23,7 @@
         <tbody>
             <tr><td>Amministratore</td><td>admin@sft.local</td><td>password12</td></tr>
             <tr><td>Esercizio</td><td>esercizio@sft.local</td><td>password12</td></tr>
-            <tr><td>Utente</td><td>utente@sft.local</td><td>password12</td></tr>
+            <tr><td>Utente</td><td>utente@mail.local</td><td>password12</td></tr>
         </tbody>
     </table>
 </div>

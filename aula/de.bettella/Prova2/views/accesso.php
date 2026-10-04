@@ -25,8 +25,8 @@
     <table>
         <thead><tr><th>Profilo</th><th>Email</th><th>Password</th></tr></thead>
         <tbody>
-            <tr><td>Cliente (500 €)</td><td>utente@paysteam.local</td><td>password12</td></tr>
-            <tr><td>Esercente SFT</td><td>sft@paysteam.local</td><td>password12</td></tr>
+            <tr><td>Cliente (500 €)</td><td>utente@mail.local</td><td>password12</td></tr>
+            <tr><td>Esercente SFT</td><td>esercizio@sft.local</td><td>password12</td></tr>
         </tbody>
     </table>
 </div>

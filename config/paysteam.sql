@@ -66,8 +66,8 @@ CREATE TABLE IF NOT EXISTS PS_MOVIMENTO (
 
 -- Account dimostrativi (password: password12). L'esercente 1 è SFT, usato da Prova1.
 INSERT IGNORE INTO PS_UTENTE (IdUtente, Nome, Cognome, Email, Password, Ruolo) VALUES
-(1, 'SFT Ferrovia Turistica', '', 'sft@paysteam.local', '$2y$10$0vN9lQxmsf6Q2olEU3Bp3O6pWzTmkVAxB1kwg4cYALSl4vKYMKz8q', 'Esercente'),
-(2, 'Mario', 'Rossi', 'utente@paysteam.local', '$2y$10$0vN9lQxmsf6Q2olEU3Bp3O6pWzTmkVAxB1kwg4cYALSl4vKYMKz8q', 'Cliente');
+(1, 'SFT Ferrovia Turistica', '', 'esercizio@sft.local', '$2y$10$0vN9lQxmsf6Q2olEU3Bp3O6pWzTmkVAxB1kwg4cYALSl4vKYMKz8q', 'Esercente'),
+(2, 'Mario', 'Rossi', 'utente@mail.local', '$2y$10$0vN9lQxmsf6Q2olEU3Bp3O6pWzTmkVAxB1kwg4cYALSl4vKYMKz8q', 'Cliente');
 
 INSERT IGNORE INTO PS_CONTO (IdUtente, Saldo) VALUES (1, 0.00), (2, 500.00);
 

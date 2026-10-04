@@ -225,7 +225,7 @@ JOIN (
 INSERT INTO UTENTE (Nome, Cognome, Email, Password, Ruolo) VALUES
 ('Admin', 'SFT', 'admin@sft.local', '$2y$10$0vN9lQxmsf6Q2olEU3Bp3O6pWzTmkVAxB1kwg4cYALSl4vKYMKz8q', 'Amministratore'),
 ('Operatore', 'SFT', 'esercizio@sft.local', '$2y$10$0vN9lQxmsf6Q2olEU3Bp3O6pWzTmkVAxB1kwg4cYALSl4vKYMKz8q', 'OperatoreEsercizio'),
-('Mario', 'Rossi', 'utente@sft.local', '$2y$10$0vN9lQxmsf6Q2olEU3Bp3O6pWzTmkVAxB1kwg4cYALSl4vKYMKz8q', 'Cliente');
+('Mario', 'Rossi', 'utente@mail.local', '$2y$10$0vN9lQxmsf6Q2olEU3Bp3O6pWzTmkVAxB1kwg4cYALSl4vKYMKz8q', 'Cliente');
 
 INSERT INTO CONVOGLIO (Denominazione, Stato, StazioneAttuale, IdUtenteCreatore) VALUES
 ('Vapore storico A', 'InSosta', 1, 2),

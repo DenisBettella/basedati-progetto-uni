@@ -9,5 +9,4 @@
         <li>Le somme pagate sono accreditate sul conto dell’esercente. I rimborsi sono disposti dall’esercente.</li>
         <li>Il servizio è dimostrativo: non muove denaro reale.</li>
     </ol>
-    <a class="button secondary" href="?action=registrati">Registrati</a>
 </section>

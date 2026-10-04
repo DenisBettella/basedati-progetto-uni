@@ -21,8 +21,8 @@
 <section class="panel narrow">
     <h2>Aggiungi una carta di credito</h2>
     <form method="post" action="?action=aggiungi-carta">
-        <label for="intestatario">Intestatario</label><input id="intestatario" name="intestatario" maxlength="100" required>
-        <label for="numero">Numero carta</label><input id="numero" name="numero" inputmode="numeric" maxlength="23" autocomplete="off" required>
+        <label for="intestatario">Intestatario</label><input id="intestatario" name="intestatario" placeholder="Nome e Cognome" maxlength="100" required>
+        <label for="numero">Numero carta</label><input id="numero" name="numero" inputmode="numeric" maxlength="23" placeholder="da 13 a 19 cifre" autocomplete="off" required>
         <label for="scadenza">Scadenza (MM/AA)</label><input id="scadenza" name="scadenza" placeholder="MM/AA" maxlength="5" required>
         <p class="muted">Vengono salvati solo circuito, ultime 4 cifre e scadenza.</p>
         <p><button type="submit">Memorizza carta</button></p>

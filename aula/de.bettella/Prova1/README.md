@@ -10,11 +10,11 @@ Web application PHP/MySQL per consultare la linea e gli orari SFT, prenotare pos
 docker compose up --build
 ```
 
-- Applicazione: <http://localhost:8000>
+- Applicazione: <http://localhost/aula/de.bettella/Prova1/>
 - phpMyAdmin: <http://localhost:8080>
 - MariaDB: porta `3306`
 
-Al primo avvio, lo script `config/init.sql` crea lo schema e carica stazioni, sub-tratte, rotabili, posti, composizioni e account dimostrativi. Lo script viene eseguito solo quando il volume database è vuoto. Per l’uso locale si possono configurare `DB_ROOT_PASSWORD`, `DB_NAME` e `PAYMENT_MODE` tramite variabili d’ambiente; il valore predefinito di `PAYMENT_MODE` è `demo`.
+Al primo avvio, lo script `config/init.sql` crea lo schema e carica stazioni, sub-tratte, rotabili, posti, composizioni e account dimostrativi. Lo script viene eseguito solo quando il volume database è vuoto. Per l’uso locale si possono configurare `DB_ROOT_PASSWORD`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` e `PAYMENT_MODE` tramite variabili d’ambiente. `DB_HOST` predefinito è `db` (il servizio MariaDB in Compose) e `PAYMENT_MODE` predefinito è `demo`.
 
 Le versioni di PHP, MariaDB e phpMyAdmin sono quelle previste dalla specifica di progetto (`php:7.4-apache`, `mariadb:5.5`, `phpmyadmin/phpmyadmin:5.1.0`) e non vanno aggiornate. Il codice applicativo è scritto per essere compatibile con PHP 7.4 e lo script `config/init.sql` evita funzioni finestra (`ROW_NUMBER() OVER`) non supportate da MariaDB 5.5, sostituite con una variabile di sessione incrementata su una subquery ordinata. L'immagine `php` viene comunque ricostruita tramite `Dockerfile` (basato su `php:7.4-apache`) per abilitare l'estensione `pdo_mysql`, `mod_rewrite` e impostare la radice del progetto come document root.
 

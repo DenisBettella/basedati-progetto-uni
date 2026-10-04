@@ -21,7 +21,7 @@
     <?php if ($erroreDisponibilita): ?><p class="notice error"><?= h($erroreDisponibilita) ?></p><?php endif; ?>
     <?php if ($partenza && $arrivo && !$erroreDisponibilita): ?>
         <?php $km = abs((float) $kmPartenza - (float) $kmArrivo); ?>
-        <p>Tariffa calcolata: <strong><?= number_format($km, 2, ',', '.') ?> €</strong> · <?= number_format($km, 2, ',', '.') ?> km.</p>
+        <p>Tariffa calcolata: <strong><?= number_format($km * 5, 2, ',', '.') ?> €</strong> · <?= number_format($km, 2, ',', '.') ?> km (5,00 €/km).</p>
         <?php if (utente_corrente() && utente_corrente()['Ruolo'] === 'Cliente'): ?>
             <?php if ($posti): ?>
                 <form method="post" action="?action=acquista">

@@ -381,9 +381,9 @@ class Biglietto
         }
     }
 
-    // Importo = km percorsi × tariffa al km.
+    // La tariffa è 5 € per km, come nel riepilogo dei ricavi dell'esercente.
     private function calcolaImporto($kmPartenza, $kmArrivo): float
     {
-        return round(abs((float) $kmPartenza - (float) $kmArrivo), 2);
+        return round(abs((float) $kmPartenza - (float) $kmArrivo) * 5, 2);
     }
 }

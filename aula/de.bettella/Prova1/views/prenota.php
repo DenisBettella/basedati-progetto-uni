@@ -1,7 +1,7 @@
 <h1>Scegli il posto</h1>
 <p><strong><?= h($corsa['NomeConvoglio']) ?></strong> · <?= h(formatta_data($corsa['DataCorsa'])) ?></p>
 <div class="panel">
-    <form method="get">
+    <form method="get" id="form-prenotazione">
         <input type="hidden" name="action" value="prenota">
         <input type="hidden" name="idCorsa" value="<?= (int) $corsa['IdCorsa'] ?>">
         <div class="form-grid">
@@ -53,3 +53,14 @@
     <?php endif; ?>
 </div>
 <p class="muted">La prenotazione assegna lo stesso sedile per tutte le sub-tratte del percorso.</p>
+<script>
+    document.getElementById('form-prenotazione').addEventListener('change', function (evento) {
+        if (
+            (evento.target.name === 'partenza' || evento.target.name === 'arrivo')
+            && this.elements.partenza.value
+            && this.elements.arrivo.value
+        ) {
+            this.requestSubmit();
+        }
+    });
+</script>

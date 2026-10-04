@@ -9,14 +9,14 @@ unset($_SESSION['flash']);
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= h($titolo ?? 'Pay Steam') ?></title>
-    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-    <link rel="stylesheet" href="assets/style.css">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/style.css?v=2">
     <?= $headExtra ?? '' ?>
 </head>
 <body>
 <header>
     <div class="header-top">
-        <a class="brand" href="?action=home"><img class="brand-mark" src="assets/favicon.svg" alt="">Pay Steam</a>
+        <a class="brand" href="?action=home" aria-label="Pay Steam - pagina iniziale"><img src="assets/paysteam-logo.jpg" alt="Pay Steam"></a>
         <?php if ($utente): ?>
             <span><?= h(trim($utente['Nome'] . ' ' . $utente['Cognome'])) ?> (<?= h($utente['Ruolo']) ?>)</span>
             <form method="post" action="?action=logout" class="inline"><button class="secondary" type="submit">Esci</button></form>

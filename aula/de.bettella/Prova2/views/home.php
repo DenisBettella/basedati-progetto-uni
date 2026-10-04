@@ -1,6 +1,7 @@
 <section class="panel">
-    <h1>Pay Steam</h1>
-    <p>Il modo semplice e rapido per pagare servizi e beni online, a partire dai biglietti della Società Ferroviaria Turistica.</p>
+    <img class="home-logo" src="assets/paysteam-logo.jpg" alt="Logo Pay Steam">
+    <h1>Pagamenti semplici, viaggi più leggeri</h1>
+    <p>Il modo semplice e rapido per pagare i biglietti della Società Ferroviaria Turistica.</p>
     <p>Quando acquisti su un sito che usa Pay Steam vieni portato qui, controlli il riepilogo con l’importo e confermi tu stesso il pagamento.</p>
     <div class="actions">
         <?php if (!utente_corrente()): ?>

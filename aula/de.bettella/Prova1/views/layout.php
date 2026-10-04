@@ -17,7 +17,7 @@ unset($_SESSION['dati_precedenti']);
 <body>
 <header>
     <div class="header-top">
-        <a class="brand" href="?action=home"><img src="assets/logo-mark.png" alt="Logo SFT"> SFT · Società Ferroviaria Turistica</a>
+        <a class="brand" href="?action=home"><img class="hero-logo" src="assets/logo-mark.png" alt="Logo SFT"> SFT · Società Ferroviaria Turistica</a>
         <?php if ($utente): ?>
             <span><?= h($utente['Nome']) ?> (<?= h($utente['Ruolo']) ?>)</span>
             <form method="post" action="?action=logout" class="inline">
@@ -72,6 +72,6 @@ unset($_SESSION['dati_precedenti']);
 })();
 </script>
 <?php endif; ?>
-<footer><img src="assets/logo-mark.png" alt="">Viaggia lentamente, scopri la linea SFT.</footer>
+<footer><img class="hero-logo" src="assets/logo-mark.png" alt="">Viaggia lentamente, scopri la linea SFT.</footer>
 </body>
 </html>

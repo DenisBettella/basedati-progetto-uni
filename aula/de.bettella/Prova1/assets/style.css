@@ -314,7 +314,7 @@ th {
 }
 
 footer {
-    background: var(--navy);
+    background: linear-gradient(120deg, #0a4876, var(--navy));
     color: #cfe0ec;
     padding: 2rem 1rem;
     text-align: center;

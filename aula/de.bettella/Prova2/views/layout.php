@@ -16,7 +16,7 @@ unset($_SESSION['flash']);
 <body>
 <header>
     <div class="header-top">
-        <a class="brand" href="?action=home" aria-label="Pay Steam - pagina iniziale"><img src="assets/paysteam-logo.jpg" alt="Pay Steam"></a>
+        <a class="brand" href="?action=home" aria-label="Pay Steam - pagina iniziale"><img src="assets/paysteam-logo.png" alt="Pay Steam"></a>
         <?php if ($utente): ?>
             <span><?= h(trim($utente['Nome'] . ' ' . $utente['Cognome'])) ?> (<?= h($utente['Ruolo']) ?>)</span>
             <form method="post" action="?action=logout" class="inline"><button class="secondary" type="submit">Esci</button></form>

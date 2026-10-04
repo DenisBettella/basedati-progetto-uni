@@ -1,9 +1,9 @@
 :root {
     color-scheme: light;
-    --navy: #17324b;
+    --navy: #eab752;
     --navy-light: #315a70;
     --blue: #277f91;
-    --gold: #eab752;
+    --gold: #17324b;
     --green: #168b79;
     --paper: #f3f6f5;
     --ink: #16222c;
@@ -315,7 +315,7 @@ th {
 }
 
 footer {
-    background: var(--navy);
+    background: linear-gradient(120deg, #0a4876, var(--navy));
     color: #cfe0ec;
     padding: 2rem 1rem;
     text-align: center;

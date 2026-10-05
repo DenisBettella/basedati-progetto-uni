@@ -69,7 +69,7 @@ function route_pubblico(string $azione, PDO $db, Corsa $corsaModel, Biglietto $b
                         throw new RuntimeException('Nome e cognome sono obbligatori (massimo 50 caratteri).');
                     }
                     $inserimento = $db->prepare(
-                        "INSERT INTO UTENTE (Nome, Cognome, Email, Password, Ruolo)
+                        "INSERT INTO prg1_UTENTE (Nome, Cognome, Email, Password, Ruolo)
                          VALUES (:nome, :cognome, :email, :password, 'Cliente')"
                     );
                     try {
@@ -96,7 +96,7 @@ function route_pubblico(string $azione, PDO $db, Corsa $corsaModel, Biglietto $b
                     messaggio_flash('success', 'Account creato. Sei già connesso.');
                     reindirizza('?action=home');
                 }
-                $query = $db->prepare('SELECT IdUtente, Nome, Cognome, Email, Password, Ruolo FROM UTENTE WHERE Email = :email');
+                $query = $db->prepare('SELECT IdUtente, Nome, Cognome, Email, Password, Ruolo FROM prg1_UTENTE WHERE Email = :email');
                 $query->execute([':email' => $email]);
                 $account = $query->fetch();
                 if (!$account || !password_verify($password, $account['Password'])) {

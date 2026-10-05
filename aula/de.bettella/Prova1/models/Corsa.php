@@ -13,7 +13,7 @@ class Corsa
     public function elencoStazioni(): array
     {
         return $this->connessione->query(
-            'SELECT IdStazione, NomeStazione, KmProgressivo FROM STAZIONE ORDER BY KmProgressivo'
+            'SELECT IdStazione, NomeStazione, KmProgressivo FROM prg1_STAZIONE ORDER BY KmProgressivo'
         )->fetchAll();
     }
 
@@ -24,12 +24,12 @@ class Corsa
                    fp.OraPartenzaPrevista, fa.OraArrivoPrevista,
                    sp.NomeStazione AS StazionePartenza, sa.NomeStazione AS StazioneArrivo,
                    sp.KmProgressivo AS KmPartenza, sa.KmProgressivo AS KmArrivo
-            FROM CORSA c
-            JOIN CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
-            JOIN FERMATA fp ON fp.IdCorsa = c.IdCorsa
-            JOIN FERMATA fa ON fa.IdCorsa = c.IdCorsa AND fp.OrdineFermata < fa.OrdineFermata
-            JOIN STAZIONE sp ON sp.IdStazione = fp.IdStazione
-            JOIN STAZIONE sa ON sa.IdStazione = fa.IdStazione
+            FROM prg1_CORSA c
+            JOIN prg1_CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
+            JOIN prg1_FERMATA fp ON fp.IdCorsa = c.IdCorsa
+            JOIN prg1_FERMATA fa ON fa.IdCorsa = c.IdCorsa AND fp.OrdineFermata < fa.OrdineFermata
+            JOIN prg1_STAZIONE sp ON sp.IdStazione = fp.IdStazione
+            JOIN prg1_STAZIONE sa ON sa.IdStazione = fa.IdStazione
             WHERE c.DataCorsa = :data AND c.StatoCorsa = 'Programmata'
         ";
         $parametri = [':data' => $dataViaggio];
@@ -48,7 +48,7 @@ class Corsa
     {
         $istruzione = $this->connessione->prepare(
             'SELECT c.*, cv.Denominazione AS NomeConvoglio
-             FROM CORSA c JOIN CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
+             FROM prg1_CORSA c JOIN prg1_CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
              WHERE c.IdCorsa = :id'
         );
         $istruzione->execute([':id' => $idCorsa]);
@@ -60,7 +60,7 @@ class Corsa
     {
         $istruzione = $this->connessione->prepare(
             'SELECT f.*, s.NomeStazione, s.KmProgressivo
-             FROM FERMATA f JOIN STAZIONE s ON s.IdStazione = f.IdStazione
+             FROM prg1_FERMATA f JOIN prg1_STAZIONE s ON s.IdStazione = f.IdStazione
              WHERE f.IdCorsa = :id ORDER BY f.OrdineFermata'
         );
         $istruzione->execute([':id' => $idCorsa]);
@@ -72,10 +72,10 @@ class Corsa
         $istruzione = $this->connessione->prepare(
             'SELECT fp.OrdineFermata AS OrdinePartenza, fa.OrdineFermata AS OrdineArrivo,
                     sp.KmProgressivo AS KmPartenza, sa.KmProgressivo AS KmArrivo
-             FROM FERMATA fp
-             JOIN FERMATA fa ON fa.IdCorsa = fp.IdCorsa
-             JOIN STAZIONE sp ON sp.IdStazione = fp.IdStazione
-             JOIN STAZIONE sa ON sa.IdStazione = fa.IdStazione
+             FROM prg1_FERMATA fp
+             JOIN prg1_FERMATA fa ON fa.IdCorsa = fp.IdCorsa
+             JOIN prg1_STAZIONE sp ON sp.IdStazione = fp.IdStazione
+             JOIN prg1_STAZIONE sa ON sa.IdStazione = fa.IdStazione
              WHERE fp.IdCorsa = :id AND fp.IdStazione = :partenza
                AND fa.IdStazione = :arrivo AND fp.OrdineFermata < fa.OrdineFermata'
         );
@@ -90,9 +90,9 @@ class Corsa
         $kmDa = min($kmInizio, $kmFine);
         $kmA = max($kmInizio, $kmFine);
         $subTratte = $this->connessione->prepare(
-            'SELECT IdSubTratta FROM SUB_TRATTA
-             WHERE (SELECT KmProgressivo FROM STAZIONE WHERE IdStazione = IdStazionePartenza) >= :fromKm
-               AND (SELECT KmProgressivo FROM STAZIONE WHERE IdStazione = IdStazioneArrivo) <= :toKm
+            'SELECT IdSubTratta FROM prg1_SUB_TRATTA
+             WHERE (SELECT KmProgressivo FROM prg1_STAZIONE WHERE IdStazione = IdStazionePartenza) >= :fromKm
+               AND (SELECT KmProgressivo FROM prg1_STAZIONE WHERE IdStazione = IdStazioneArrivo) <= :toKm
              ORDER BY OrdineProgressivo'
         );
         $subTratte->execute([':fromKm' => $kmDa, ':toKm' => $kmA]);
@@ -109,16 +109,16 @@ class Corsa
         $segnaposto = implode(',', array_fill(0, count($subTratte), '?'));
         $sql = "
             SELECT p.MatricolaRotabile, p.NumeroPosto
-            FROM COMPOSIZIONE comp
-            JOIN MATERIALE_ROTABILE m ON m.Matricola = comp.MatricolaRotabile
-            JOIN POSTO p ON p.MatricolaRotabile = m.Matricola
-            WHERE comp.CodConvoglio = (SELECT CodConvoglio FROM CORSA WHERE IdCorsa = ?)
+            FROM prg1_COMPOSIZIONE comp
+            JOIN prg1_MATERIALE_ROTABILE m ON m.Matricola = comp.MatricolaRotabile
+            JOIN prg1_POSTO p ON p.MatricolaRotabile = m.Matricola
+            WHERE comp.CodConvoglio = (SELECT CodConvoglio FROM prg1_CORSA WHERE IdCorsa = ?)
               AND EXISTS (
-                  SELECT 1 FROM MATERIALE_ROTABILE pas
+                  SELECT 1 FROM prg1_MATERIALE_ROTABILE pas
                   WHERE pas.Matricola = m.Matricola AND pas.Tipologia <> 'Locomotiva'
               )
               AND NOT EXISTS (
-                  SELECT 1 FROM OCCUPAZIONE_POSTO op
+                  SELECT 1 FROM prg1_OCCUPAZIONE_POSTO op
                   WHERE op.IdCorsa = ? AND op.IdSubTratta IN ($segnaposto)
                     AND op.MatricolaRotabile = p.MatricolaRotabile
                     AND op.NumeroPosto = p.NumeroPosto
@@ -139,10 +139,10 @@ class Corsa
                         CONCAT(comp.OrdineNelConvoglio, '. ', m.Matricola, ' — ', m.Denominazione)
                         ORDER BY comp.OrdineNelConvoglio SEPARATOR ' | '
                     ) AS Composizione
-             FROM CONVOGLIO cv
-             LEFT JOIN STAZIONE s ON s.IdStazione = cv.StazioneAttuale
-             LEFT JOIN COMPOSIZIONE comp ON comp.CodConvoglio = cv.CodConvoglio
-             LEFT JOIN MATERIALE_ROTABILE m ON m.Matricola = comp.MatricolaRotabile
+             FROM prg1_CONVOGLIO cv
+             LEFT JOIN prg1_STAZIONE s ON s.IdStazione = cv.StazioneAttuale
+             LEFT JOIN prg1_COMPOSIZIONE comp ON comp.CodConvoglio = cv.CodConvoglio
+             LEFT JOIN prg1_MATERIALE_ROTABILE m ON m.Matricola = comp.MatricolaRotabile
              GROUP BY cv.CodConvoglio ORDER BY cv.Denominazione"
         )->fetchAll();
     }
@@ -151,10 +151,10 @@ class Corsa
     {
         return $this->connessione->query(
             'SELECT m.*, cv.Denominazione AS Convoglio, COUNT(p.NumeroPosto) AS PostiGenerati
-             FROM MATERIALE_ROTABILE m
-             LEFT JOIN COMPOSIZIONE comp ON comp.MatricolaRotabile = m.Matricola
-             LEFT JOIN CONVOGLIO cv ON cv.CodConvoglio = comp.CodConvoglio
-             LEFT JOIN POSTO p ON p.MatricolaRotabile = m.Matricola
+             FROM prg1_MATERIALE_ROTABILE m
+             LEFT JOIN prg1_COMPOSIZIONE comp ON comp.MatricolaRotabile = m.Matricola
+             LEFT JOIN prg1_CONVOGLIO cv ON cv.CodConvoglio = comp.CodConvoglio
+             LEFT JOIN prg1_POSTO p ON p.MatricolaRotabile = m.Matricola
              GROUP BY m.Matricola ORDER BY m.Tipologia, m.Matricola'
         )->fetchAll();
     }
@@ -166,17 +166,17 @@ class Corsa
                     fp.IdStazione AS IdStazionePartenza, sp.NomeStazione AS StazionePartenza,
                     fp.OraPartenzaPrevista, fa.IdStazione AS IdStazioneArrivo,
                     sa.NomeStazione AS StazioneArrivo, fa.OraArrivoPrevista
-             FROM CORSA c JOIN CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
-             JOIN FERMATA fp ON fp.IdCorsa = c.IdCorsa
+             FROM prg1_CORSA c JOIN prg1_CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
+             JOIN prg1_FERMATA fp ON fp.IdCorsa = c.IdCorsa
                  AND fp.OrdineFermata = (
-                     SELECT MIN(f1.OrdineFermata) FROM FERMATA f1 WHERE f1.IdCorsa = c.IdCorsa
+                     SELECT MIN(f1.OrdineFermata) FROM prg1_FERMATA f1 WHERE f1.IdCorsa = c.IdCorsa
                  )
-             JOIN STAZIONE sp ON sp.IdStazione = fp.IdStazione
-             JOIN FERMATA fa ON fa.IdCorsa = c.IdCorsa
+             JOIN prg1_STAZIONE sp ON sp.IdStazione = fp.IdStazione
+             JOIN prg1_FERMATA fa ON fa.IdCorsa = c.IdCorsa
                  AND fa.OrdineFermata = (
-                     SELECT MAX(f2.OrdineFermata) FROM FERMATA f2 WHERE f2.IdCorsa = c.IdCorsa
+                     SELECT MAX(f2.OrdineFermata) FROM prg1_FERMATA f2 WHERE f2.IdCorsa = c.IdCorsa
                  )
-             JOIN STAZIONE sa ON sa.IdStazione = fa.IdStazione
+             JOIN prg1_STAZIONE sa ON sa.IdStazione = fa.IdStazione
              WHERE c.DataCorsa >= CURRENT_DATE AND c.StatoCorsa = 'Programmata'
              ORDER BY c.DataCorsa, fp.OraPartenzaPrevista"
         )->fetchAll();
@@ -211,19 +211,19 @@ class Corsa
         }
         try {
             $blocco = $this->connessione->prepare(
-                "SELECT IdCorsa FROM CORSA WHERE IdCorsa = :id AND StatoCorsa = 'Programmata' FOR UPDATE"
+                "SELECT IdCorsa FROM prg1_CORSA WHERE IdCorsa = :id AND StatoCorsa = 'Programmata' FOR UPDATE"
             );
             $blocco->execute([':id' => $idCorsa]);
             if (!$blocco->fetch()) {
                 throw new RuntimeException('La corsa non è modificabile.');
             }
-            $venduti = $this->connessione->prepare('SELECT COUNT(*) FROM BIGLIETTO WHERE IdCorsa = :id');
+            $venduti = $this->connessione->prepare('SELECT COUNT(*) FROM prg1_BIGLIETTO WHERE IdCorsa = :id');
             $venduti->execute([':id' => $idCorsa]);
             if ((int) $venduti->fetchColumn() > 0) {
                 throw new RuntimeException('La corsa ha biglietti confermati e non può essere modificata.');
             }
-            $this->connessione->prepare('DELETE FROM FERMATA WHERE IdCorsa = :id')->execute([':id' => $idCorsa]);
-            $this->connessione->prepare('DELETE FROM PERCORRENZA WHERE IdCorsa = :id')->execute([':id' => $idCorsa]);
+            $this->connessione->prepare('DELETE FROM prg1_FERMATA WHERE IdCorsa = :id')->execute([':id' => $idCorsa]);
+            $this->connessione->prepare('DELETE FROM prg1_PERCORRENZA WHERE IdCorsa = :id')->execute([':id' => $idCorsa]);
             $this->scriviCorsa($idCorsa, $convoglioId, $gestoreId, $data, $ora, $partenza, $arrivo);
             if ($gestisceTransazione) {
                 $this->connessione->commit();
@@ -240,7 +240,7 @@ class Corsa
     {
         $istruzione = $this->connessione->prepare(
             'SELECT c.StatoCorsa, COUNT(b.IdBiglietto) AS Biglietti
-             FROM CORSA c LEFT JOIN BIGLIETTO b ON b.IdCorsa = c.IdCorsa
+             FROM prg1_CORSA c LEFT JOIN prg1_BIGLIETTO b ON b.IdCorsa = c.IdCorsa
              WHERE c.IdCorsa = :id GROUP BY c.IdCorsa'
         );
         $istruzione->execute([':id' => $idCorsa]);
@@ -248,17 +248,17 @@ class Corsa
         if (!$corsa || $corsa['StatoCorsa'] !== 'Programmata' || (int) $corsa['Biglietti'] > 0) {
             throw new RuntimeException('È possibile eliminare solo corse programmate senza biglietti associati.');
         }
-        $elimina = $this->connessione->prepare('DELETE FROM CORSA WHERE IdCorsa = :id');
+        $elimina = $this->connessione->prepare('DELETE FROM prg1_CORSA WHERE IdCorsa = :id');
         $elimina->execute([':id' => $idCorsa]);
     }
 
     public function sopprimiCorsaVuota(int $idCorsa): void
     {
         $istruzione = $this->connessione->prepare(
-            "UPDATE CORSA c SET StatoCorsa = 'Soppressa'
+            "UPDATE prg1_CORSA c SET StatoCorsa = 'Soppressa'
              WHERE c.IdCorsa = :id AND c.StatoCorsa = 'Programmata' AND c.DataCorsa >= CURRENT_DATE
                AND NOT EXISTS (
-                   SELECT 1 FROM BIGLIETTO b WHERE b.IdCorsa = :id2
+                   SELECT 1 FROM prg1_BIGLIETTO b WHERE b.IdCorsa = :id2
                      AND b.StatoPagamento = 'Confermato'
                )"
         );
@@ -283,7 +283,7 @@ class Corsa
         }
 
         $convoglio = $this->connessione->prepare(
-            "SELECT CodConvoglio FROM CONVOGLIO
+            "SELECT CodConvoglio FROM prg1_CONVOGLIO
              WHERE CodConvoglio = :id AND Stato <> 'InManutenzione' FOR UPDATE"
         );
         $convoglio->execute([':id' => $convoglioId]);
@@ -334,39 +334,39 @@ class Corsa
     {
         if ($idCorsa === null) {
             $inserimento = $this->connessione->prepare(
-                "INSERT INTO CORSA (DataCorsa, StatoCorsa, CodConvoglio, IdUtenteGestore)
+                "INSERT INTO prg1_CORSA (DataCorsa, StatoCorsa, CodConvoglio, IdUtenteGestore)
                  VALUES (:data, 'Programmata', :convoglio, :gestore)"
             );
             $inserimento->execute([':data' => $data, ':convoglio' => $convoglioId, ':gestore' => $gestoreId]);
             return (int) $this->connessione->lastInsertId();
         }
         $aggiorna = $this->connessione->prepare(
-            'UPDATE CORSA SET DataCorsa = :data, CodConvoglio = :convoglio, IdUtenteGestore = :gestore
+            'UPDATE prg1_CORSA SET DataCorsa = :data, CodConvoglio = :convoglio, IdUtenteGestore = :gestore
              WHERE IdCorsa = :id'
         );
         $aggiorna->execute([':data' => $data, ':convoglio' => $convoglioId, ':gestore' => $gestoreId, ':id' => $idCorsa]);
         return $idCorsa;
     }
 
-    // Scrive una FERMATA per ogni stazione e una PERCORRENZA per ogni sub-tratta attraversata.
+    // Scrive una prg1_FERMATA per ogni stazione e una prg1_PERCORRENZA per ogni sub-tratta attraversata.
     // Gli orari si stimano a 50 km/h; prima di ogni impegno si verifica che binario e convoglio siano liberi.
     // Restituisce l'istante di arrivo all'ultima stazione.
     private function salvaFermateEPercorrenze(int $idCorsa, int $convoglioId, array $percorso, DateTimeImmutable $inizio): DateTimeImmutable
     {
         $inserisciFermata = $this->connessione->prepare(
-            'INSERT INTO FERMATA (IdCorsa, IdStazione, OrdineFermata, OraArrivoPrevista, OraPartenzaPrevista)
+            'INSERT INTO prg1_FERMATA (IdCorsa, IdStazione, OrdineFermata, OraArrivoPrevista, OraPartenzaPrevista)
              VALUES (:corsa, :stazione, :ordine, :arrivo, :partenza)'
         );
         $inserisciPercorrenza = $this->connessione->prepare(
-            'INSERT INTO PERCORRENZA (IdCorsa, IdSubTratta, OraInizioImpegno, OraFineImpegno)
+            'INSERT INTO prg1_PERCORRENZA (IdCorsa, IdSubTratta, OraInizioImpegno, OraFineImpegno)
              VALUES (:corsa, :subtratta, :inizio, :fine)'
         );
         $cercaSubTratta = $this->connessione->prepare(
-            'SELECT IdSubTratta FROM SUB_TRATTA WHERE IdStazionePartenza = :a1 AND IdStazioneArrivo = :b1
-             UNION SELECT IdSubTratta FROM SUB_TRATTA WHERE IdStazionePartenza = :b2 AND IdStazioneArrivo = :a2'
+            'SELECT IdSubTratta FROM prg1_SUB_TRATTA WHERE IdStazionePartenza = :a1 AND IdStazioneArrivo = :b1
+             UNION SELECT IdSubTratta FROM prg1_SUB_TRATTA WHERE IdStazionePartenza = :b2 AND IdStazioneArrivo = :a2'
         );
         $bloccaSubTratta = $this->connessione->prepare(
-            'SELECT IdSubTratta FROM SUB_TRATTA WHERE IdSubTratta = :id FOR UPDATE'
+            'SELECT IdSubTratta FROM prg1_SUB_TRATTA WHERE IdSubTratta = :id FOR UPDATE'
         );
 
         $ultimo = count($percorso) - 1;
@@ -426,7 +426,7 @@ class Corsa
         $istruzione = $this->connessione->prepare(
             "SELECT SUM(m.Tipologia = 'Locomotiva') AS Locomotive,
                     SUM(m.Tipologia = 'Automotrice') AS Automotrici
-             FROM COMPOSIZIONE comp JOIN MATERIALE_ROTABILE m ON m.Matricola = comp.MatricolaRotabile
+             FROM prg1_COMPOSIZIONE comp JOIN prg1_MATERIALE_ROTABILE m ON m.Matricola = comp.MatricolaRotabile
              WHERE comp.CodConvoglio = :id"
         );
         $istruzione->execute([':id' => $convoglioId]);
@@ -434,8 +434,8 @@ class Corsa
         $locomotive = (int) ($conteggi['Locomotive'] ?? 0);
         $automotrici = (int) ($conteggi['Automotrici'] ?? 0);
         $carrozze = $this->connessione->prepare(
-            "SELECT COUNT(*) FROM COMPOSIZIONE comp
-             JOIN MATERIALE_ROTABILE m ON m.Matricola = comp.MatricolaRotabile
+            "SELECT COUNT(*) FROM prg1_COMPOSIZIONE comp
+             JOIN prg1_MATERIALE_ROTABILE m ON m.Matricola = comp.MatricolaRotabile
              WHERE comp.CodConvoglio = :id AND m.Tipologia IN ('Carrozza', 'Bagagliaio')"
         );
         $carrozze->execute([':id' => $convoglioId]);
@@ -450,7 +450,7 @@ class Corsa
     // Si parte dalla posizione registrata e, se esiste una corsa precedente già conclusa, dalla sua ultima fermata.
     private function verificaPosizioneConvoglio(int $convoglioId, ?int $idCorsaEscluso, int $origine, string $inizio): void
     {
-        $posizione = $this->connessione->prepare('SELECT StazioneAttuale FROM CONVOGLIO WHERE CodConvoglio = :id');
+        $posizione = $this->connessione->prepare('SELECT StazioneAttuale FROM prg1_CONVOGLIO WHERE CodConvoglio = :id');
         $posizione->execute([':id' => $convoglioId]);
         $stazioneAttesa = $posizione->fetchColumn();
         if ($stazioneAttesa === false || $stazioneAttesa === null) {
@@ -459,7 +459,7 @@ class Corsa
 
         $sqlPrecedente =
             "SELECT c.IdCorsa, MAX(p.OraFineImpegno) AS FineCorsa
-             FROM CORSA c JOIN PERCORRENZA p ON p.IdCorsa = c.IdCorsa
+             FROM prg1_CORSA c JOIN prg1_PERCORRENZA p ON p.IdCorsa = c.IdCorsa
              WHERE c.CodConvoglio = :convoglio AND c.StatoCorsa <> 'Soppressa'";
         $parametri = [':convoglio' => $convoglioId, ':inizio' => $inizio];
         if ($idCorsaEscluso !== null) {
@@ -487,7 +487,7 @@ class Corsa
     {
         $successiva = $this->connessione->prepare(
             "SELECT c.IdCorsa, MIN(p.OraInizioImpegno) AS InizioCorsa
-             FROM CORSA c JOIN PERCORRENZA p ON p.IdCorsa = c.IdCorsa
+             FROM prg1_CORSA c JOIN prg1_PERCORRENZA p ON p.IdCorsa = c.IdCorsa
              WHERE c.CodConvoglio = :convoglio AND c.StatoCorsa = 'Programmata'
                AND c.IdCorsa <> :corsa
              GROUP BY c.IdCorsa
@@ -510,7 +510,7 @@ class Corsa
     private function verificaConflitti(int $idCorsa, int $convoglioId, int $idSubTratta, string $inizio, string $fine): void
     {
         $tratta = $this->connessione->prepare(
-            'SELECT p.IdCorsa FROM PERCORRENZA p JOIN CORSA c ON c.IdCorsa = p.IdCorsa
+            'SELECT p.IdCorsa FROM prg1_PERCORRENZA p JOIN prg1_CORSA c ON c.IdCorsa = p.IdCorsa
              WHERE p.IdSubTratta = :subtratta AND c.StatoCorsa <> \'Soppressa\'
                AND p.IdCorsa <> :corsa AND p.OraInizioImpegno < :fine AND p.OraFineImpegno > :inizio
              LIMIT 1 FOR UPDATE'
@@ -522,7 +522,7 @@ class Corsa
             throw new RuntimeException('Orario non disponibile: una sub-tratta a binario unico è già impegnata in quel momento.');
         }
         $convoglio = $this->connessione->prepare(
-            'SELECT p.IdCorsa FROM PERCORRENZA p JOIN CORSA c ON c.IdCorsa = p.IdCorsa
+            'SELECT p.IdCorsa FROM prg1_PERCORRENZA p JOIN prg1_CORSA c ON c.IdCorsa = p.IdCorsa
              WHERE c.CodConvoglio = :convoglio AND c.StatoCorsa <> \'Soppressa\'
                AND p.IdCorsa <> :corsa AND p.OraInizioImpegno < :fine AND p.OraFineImpegno > :inizio
              LIMIT 1 FOR UPDATE'

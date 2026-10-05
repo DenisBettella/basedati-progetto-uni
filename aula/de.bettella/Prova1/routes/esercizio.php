@@ -15,8 +15,8 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             if (isset($_GET['modificaConvoglio'])) {
                 $convoglioId = intero_positivo($_GET['modificaConvoglio'], 'Convoglio');
                 $istruzione = $db->prepare(
-                    "SELECT * FROM CONVOGLIO WHERE CodConvoglio = :id AND NOT EXISTS (
-                        SELECT 1 FROM CORSA c WHERE c.CodConvoglio = CONVOGLIO.CodConvoglio
+                    "SELECT * FROM prg1_CONVOGLIO WHERE CodConvoglio = :id AND NOT EXISTS (
+                        SELECT 1 FROM prg1_CORSA c WHERE c.CodConvoglio = prg1_CONVOGLIO.CodConvoglio
                           AND c.StatoCorsa = 'Programmata' AND c.DataCorsa >= CURRENT_DATE
                     )"
                 );
@@ -29,18 +29,18 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
                     ];
                     reindirizza('?action=esercizio#crea-convoglio');
                 }
-                $materiale = $db->prepare('SELECT MatricolaRotabile FROM COMPOSIZIONE WHERE CodConvoglio = :id ORDER BY OrdineNelConvoglio');
+                $materiale = $db->prepare('SELECT MatricolaRotabile FROM prg1_COMPOSIZIONE WHERE CodConvoglio = :id ORDER BY OrdineNelConvoglio');
                 $materiale->execute([':id' => $convoglioId]);
                 $materialeSelezionato = $materiale->fetchAll(PDO::FETCH_COLUMN);
             }
             $materialeDisponibile = $db->prepare(
                 $convoglioInModifica
-                    ? 'SELECT m.* FROM MATERIALE_ROTABILE m WHERE NOT EXISTS (
-                           SELECT 1 FROM COMPOSIZIONE comp WHERE comp.MatricolaRotabile = m.Matricola
+                    ? 'SELECT m.* FROM prg1_MATERIALE_ROTABILE m WHERE NOT EXISTS (
+                           SELECT 1 FROM prg1_COMPOSIZIONE comp WHERE comp.MatricolaRotabile = m.Matricola
                              AND comp.CodConvoglio <> :convoglio
                        ) ORDER BY m.Tipologia, m.Matricola'
-                    : 'SELECT m.* FROM MATERIALE_ROTABILE m WHERE NOT EXISTS (
-                           SELECT 1 FROM COMPOSIZIONE comp WHERE comp.MatricolaRotabile = m.Matricola
+                    : 'SELECT m.* FROM prg1_MATERIALE_ROTABILE m WHERE NOT EXISTS (
+                           SELECT 1 FROM prg1_COMPOSIZIONE comp WHERE comp.MatricolaRotabile = m.Matricola
                        ) ORDER BY m.Tipologia, m.Matricola'
             );
             $materialeDisponibile->execute($convoglioInModifica ? [':convoglio' => $convoglioInModifica['CodConvoglio']] : []);
@@ -48,9 +48,9 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             if (isset($_GET['modificaCorsa'])) {
                 $idCorsaInModifica = intero_positivo($_GET['modificaCorsa'], 'Corsa');
                 $istruzione = $db->prepare(
-                    "SELECT c.*, cv.Denominazione FROM CORSA c JOIN CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
+                    "SELECT c.*, cv.Denominazione FROM prg1_CORSA c JOIN prg1_CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
                      WHERE c.IdCorsa = :id AND c.StatoCorsa = 'Programmata' AND c.DataCorsa >= CURRENT_DATE
-                       AND NOT EXISTS (SELECT 1 FROM BIGLIETTO b WHERE b.IdCorsa = c.IdCorsa AND b.StatoPagamento = 'Confermato')"
+                       AND NOT EXISTS (SELECT 1 FROM prg1_BIGLIETTO b WHERE b.IdCorsa = c.IdCorsa AND b.StatoPagamento = 'Confermato')"
                 );
                 $istruzione->execute([':id' => $idCorsaInModifica]);
                 $corsaInModifica = $istruzione->fetch();
@@ -66,24 +66,24 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
                 "SELECT c.IdCorsa, c.DataCorsa, cv.Denominazione AS NomeConvoglio,
                     MIN(f.OraPartenzaPrevista) AS OraPartenza, MAX(f.OraArrivoPrevista) AS OraArrivo,
                     CONCAT(
-                        (SELECT s.NomeStazione FROM FERMATA f JOIN STAZIONE s ON s.IdStazione = f.IdStazione
+                        (SELECT s.NomeStazione FROM prg1_FERMATA f JOIN prg1_STAZIONE s ON s.IdStazione = f.IdStazione
                          WHERE f.IdCorsa = c.IdCorsa ORDER BY f.OrdineFermata LIMIT 1),
                         ' → ',
-                        (SELECT s.NomeStazione FROM FERMATA f JOIN STAZIONE s ON s.IdStazione = f.IdStazione
+                        (SELECT s.NomeStazione FROM prg1_FERMATA f JOIN prg1_STAZIONE s ON s.IdStazione = f.IdStazione
                          WHERE f.IdCorsa = c.IdCorsa ORDER BY f.OrdineFermata DESC LIMIT 1)
                     ) AS Itinerario,
                     COUNT(DISTINCT b.IdBiglietto) AS Biglietti
-                 FROM CORSA c JOIN CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
-                 JOIN FERMATA f ON f.IdCorsa = c.IdCorsa
-                 LEFT JOIN BIGLIETTO b ON b.IdCorsa = c.IdCorsa AND b.StatoPagamento = 'Confermato'
+                 FROM prg1_CORSA c JOIN prg1_CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
+                 JOIN prg1_FERMATA f ON f.IdCorsa = c.IdCorsa
+                 LEFT JOIN prg1_BIGLIETTO b ON b.IdCorsa = c.IdCorsa AND b.StatoPagamento = 'Confermato'
                  WHERE c.StatoCorsa = 'Programmata' AND c.DataCorsa >= CURRENT_DATE
                  GROUP BY c.IdCorsa ORDER BY c.DataCorsa, OraPartenza"
             )->fetchAll();
             $richieste = $db->query(
                 "SELECT r.*, u.Nome, u.Cognome, sp.NomeStazione AS NomePartenza, sa.NomeStazione AS NomeArrivo
-                 FROM RICHIESTA_CORSA r JOIN UTENTE u ON u.IdUtente = r.IdUtente
-                 JOIN STAZIONE sp ON sp.IdStazione = r.IdStazionePartenza
-                 JOIN STAZIONE sa ON sa.IdStazione = r.IdStazioneArrivo
+                 FROM prg1_RICHIESTA_CORSA r JOIN prg1_UTENTE u ON u.IdUtente = r.IdUtente
+                 JOIN prg1_STAZIONE sp ON sp.IdStazione = r.IdStazionePartenza
+                 JOIN prg1_STAZIONE sa ON sa.IdStazione = r.IdStazioneArrivo
                  WHERE r.Stato = 'In attesa' ORDER BY r.DataRichiesta"
             )->fetchAll();
             mostra_vista('esercizio', [
@@ -116,7 +116,7 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             $materiale = array_values(array_unique(array_map('strval', $materiale)));
             $segnaposto = implode(',', array_fill(0, count($materiale), '?'));
             $controllo = $db->prepare(
-                "SELECT Matricola, Tipologia FROM MATERIALE_ROTABILE WHERE Matricola IN ($segnaposto)"
+                "SELECT Matricola, Tipologia FROM prg1_MATERIALE_ROTABILE WHERE Matricola IN ($segnaposto)"
             );
             $controllo->execute($materiale);
             $tipi = $controllo->fetchAll();
@@ -143,14 +143,14 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             try {
                 if ($id === null) {
                     $inserimento = $db->prepare(
-                        "INSERT INTO CONVOGLIO (Denominazione, Stato, StazioneAttuale, IdUtenteCreatore)
+                        "INSERT INTO prg1_CONVOGLIO (Denominazione, Stato, StazioneAttuale, IdUtenteCreatore)
                          VALUES (:denominazione, 'InSosta', :stazione, :utente)"
                     );
                     $inserimento->execute([':denominazione' => $nome, ':stazione' => $idStazione, ':utente' => $utente['IdUtente']]);
                     $id = (int) $db->lastInsertId();
                 } else {
                     $controlloUso = $db->prepare(
-                        "SELECT COUNT(*) FROM CORSA WHERE CodConvoglio = :id AND StatoCorsa = 'Programmata'
+                        "SELECT COUNT(*) FROM prg1_CORSA WHERE CodConvoglio = :id AND StatoCorsa = 'Programmata'
                          AND DataCorsa >= CURRENT_DATE"
                     );
                     $controlloUso->execute([':id' => $id]);
@@ -158,12 +158,12 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
                         throw new RuntimeException('Rimuovi o modifica prima le corse future assegnate al convoglio.');
                     }
                     $stato = uno_tra($_POST, 'stato', ['InSosta', 'InManutenzione'], 'Stato convoglio');
-                    $db->prepare('UPDATE CONVOGLIO SET Denominazione = :denominazione, StazioneAttuale = :stazione, Stato = :stato WHERE CodConvoglio = :id')
+                    $db->prepare('UPDATE prg1_CONVOGLIO SET Denominazione = :denominazione, StazioneAttuale = :stazione, Stato = :stato WHERE CodConvoglio = :id')
                         ->execute([':denominazione' => $nome, ':stazione' => $idStazione, ':stato' => $stato, ':id' => $id]);
-                    $db->prepare('DELETE FROM COMPOSIZIONE WHERE CodConvoglio = :id')->execute([':id' => $id]);
+                    $db->prepare('DELETE FROM prg1_COMPOSIZIONE WHERE CodConvoglio = :id')->execute([':id' => $id]);
                 }
                 $inserisciComposizione = $db->prepare(
-                    'INSERT INTO COMPOSIZIONE (CodConvoglio, MatricolaRotabile, OrdineNelConvoglio) VALUES (:id, :stock, :order)'
+                    'INSERT INTO prg1_COMPOSIZIONE (CodConvoglio, MatricolaRotabile, OrdineNelConvoglio) VALUES (:id, :stock, :order)'
                 );
                 foreach ($materiale as $indice => $matricola) {
                     $inserisciComposizione->execute([':id' => $id, ':stock' => $matricola, ':order' => $indice + 1]);
@@ -181,8 +181,8 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             richiedi_ruolo('OperatoreEsercizio');
             $id = intero_positivo($_POST['id'] ?? null, 'Convoglio');
             $elimina = $db->prepare(
-                'DELETE FROM CONVOGLIO WHERE CodConvoglio = :id AND NOT EXISTS
-                 (SELECT 1 FROM CORSA WHERE CodConvoglio = :id2)'
+                'DELETE FROM prg1_CONVOGLIO WHERE CodConvoglio = :id AND NOT EXISTS
+                 (SELECT 1 FROM prg1_CORSA WHERE CodConvoglio = :id2)'
             );
             $elimina->execute([':id' => $id, ':id2' => $id]);
             if ($elimina->rowCount() !== 1) {
@@ -223,7 +223,7 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             $db->beginTransaction();
             try {
                 $richiesta = $db->prepare(
-                    "SELECT * FROM RICHIESTA_CORSA WHERE IdRichiesta = :id AND Stato = 'In attesa' FOR UPDATE"
+                    "SELECT * FROM prg1_RICHIESTA_CORSA WHERE IdRichiesta = :id AND Stato = 'In attesa' FOR UPDATE"
                 );
                 $richiesta->execute([':id' => $idRichiesta]);
                 $datiRichiesta = $richiesta->fetch();
@@ -238,7 +238,7 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
                     (int) $datiRichiesta['IdStazionePartenza'],
                     (int) $datiRichiesta['IdStazioneArrivo']
                 );
-                $db->prepare("UPDATE RICHIESTA_CORSA SET Stato = 'Pianificata' WHERE IdRichiesta = :id")
+                $db->prepare("UPDATE prg1_RICHIESTA_CORSA SET Stato = 'Pianificata' WHERE IdRichiesta = :id")
                     ->execute([':id' => $idRichiesta]);
                 $db->commit();
             } catch (Throwable $errore) {
@@ -254,7 +254,7 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             richiedi_post();
             richiedi_ruolo('OperatoreEsercizio');
             $richiesta = $db->prepare(
-                "UPDATE RICHIESTA_CORSA SET Stato = 'Rifiutata'
+                "UPDATE prg1_RICHIESTA_CORSA SET Stato = 'Rifiutata'
                  WHERE IdRichiesta = :id AND Stato = 'In attesa'"
             );
             $richiesta->execute([':id' => intero_positivo($_POST['id'] ?? null, 'Richiesta')]);

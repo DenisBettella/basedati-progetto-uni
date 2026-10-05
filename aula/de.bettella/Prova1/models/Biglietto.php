@@ -51,7 +51,7 @@ class Biglietto
         $this->connessione->beginTransaction();
         try {
             $blocco = $this->connessione->prepare(
-                "SELECT b.IdBiglietto FROM BIGLIETTO b JOIN CORSA c ON c.IdCorsa = b.IdCorsa
+                "SELECT b.IdBiglietto FROM prg1_BIGLIETTO b JOIN prg1_CORSA c ON c.IdCorsa = b.IdCorsa
                  WHERE b.IdBiglietto = :id AND b.IdUtente = :utente AND b.StatoPagamento = 'Confermato'
                    AND c.DataCorsa >= CURRENT_DATE
                  FOR UPDATE"
@@ -60,7 +60,7 @@ class Biglietto
             if (!$blocco->fetch()) {
                 throw new RuntimeException('Biglietto non trovato o non più modificabile.');
             }
-            $this->connessione->prepare('DELETE FROM OCCUPAZIONE_POSTO WHERE IdBiglietto = :id')
+            $this->connessione->prepare('DELETE FROM prg1_OCCUPAZIONE_POSTO WHERE IdBiglietto = :id')
                 ->execute([':id' => $idBiglietto]);
 
             $dettagli = $this->convalidaDisponibilita(
@@ -71,13 +71,13 @@ class Biglietto
                 $numeroPosto
             );
             $tariffa = $this->calcolaImporto($dettagli['KmPartenza'], $dettagli['KmArrivo']);
-            $importoAttuale = $this->connessione->prepare('SELECT Importo FROM BIGLIETTO WHERE IdBiglietto = :id');
+            $importoAttuale = $this->connessione->prepare('SELECT Importo FROM prg1_BIGLIETTO WHERE IdBiglietto = :id');
             $importoAttuale->execute([':id' => $idBiglietto]);
             if (abs((float) $importoAttuale->fetchColumn() - $tariffa) > 0.004) {
                 throw new RuntimeException('Il nuovo percorso ha un prezzo diverso: annulla il biglietto (con rimborso) e prenotane uno nuovo.');
             }
             $aggiorna = $this->connessione->prepare(
-                'UPDATE BIGLIETTO SET IdCorsa = :corsa, IdStazionePartenza = :partenza,
+                'UPDATE prg1_BIGLIETTO SET IdCorsa = :corsa, IdStazionePartenza = :partenza,
                  IdStazioneArrivo = :arrivo, Importo = :importo WHERE IdBiglietto = :id'
             );
             $aggiorna->execute([
@@ -107,7 +107,7 @@ class Biglietto
         $this->connessione->beginTransaction();
         try {
             $blocco = $this->connessione->prepare(
-                "SELECT b.IdBiglietto, b.CodTransazione FROM BIGLIETTO b JOIN CORSA c ON c.IdCorsa = b.IdCorsa
+                "SELECT b.IdBiglietto, b.CodTransazione FROM prg1_BIGLIETTO b JOIN prg1_CORSA c ON c.IdCorsa = b.IdCorsa
                  WHERE b.IdBiglietto = :id AND b.IdUtente = :utente AND b.StatoPagamento = 'Confermato'
                    AND c.DataCorsa >= CURRENT_DATE
                  FOR UPDATE"
@@ -117,10 +117,10 @@ class Biglietto
             if (!$biglietto) {
                 throw new RuntimeException('Biglietto non trovato o già annullato.');
             }
-            $this->connessione->prepare('DELETE FROM OCCUPAZIONE_POSTO WHERE IdBiglietto = :id')
+            $this->connessione->prepare('DELETE FROM prg1_OCCUPAZIONE_POSTO WHERE IdBiglietto = :id')
                 ->execute([':id' => $idBiglietto]);
             $this->connessione->prepare(
-                "UPDATE BIGLIETTO SET StatoPagamento = 'Annullato' WHERE IdBiglietto = :id"
+                "UPDATE prg1_BIGLIETTO SET StatoPagamento = 'Annullato' WHERE IdBiglietto = :id"
             )->execute([':id' => $idBiglietto]);
             // Rimborso prima del commit: se Pay Steam fallisce, il biglietto resta valido.
             if (strpos((string) $biglietto['CodTransazione'], 'PS-') === 0) {
@@ -140,7 +140,7 @@ class Biglietto
         $this->connessione->beginTransaction();
         try {
             $q = $this->connessione->prepare(
-                'SELECT IdBiglietto, StatoPagamento FROM BIGLIETTO WHERE CodTransazione = :cod AND IdUtente = :utente FOR UPDATE'
+                'SELECT IdBiglietto, StatoPagamento FROM prg1_BIGLIETTO WHERE CodTransazione = :cod AND IdUtente = :utente FOR UPDATE'
             );
             $q->execute([':cod' => $codTransazione, ':utente' => $idUtente]);
             $biglietto = $q->fetch();
@@ -157,12 +157,12 @@ class Biglietto
                 return $pagato ? 'scaduto' : 'annullato';
             }
             if ($pagato) {
-                $this->connessione->prepare("UPDATE OCCUPAZIONE_POSTO SET Stato = 'Confermato' WHERE IdBiglietto = :id")->execute([':id' => $id]);
-                $this->connessione->prepare("UPDATE BIGLIETTO SET StatoPagamento = 'Confermato' WHERE IdBiglietto = :id")->execute([':id' => $id]);
+                $this->connessione->prepare("UPDATE prg1_OCCUPAZIONE_POSTO SET Stato = 'Confermato' WHERE IdBiglietto = :id")->execute([':id' => $id]);
+                $this->connessione->prepare("UPDATE prg1_BIGLIETTO SET StatoPagamento = 'Confermato' WHERE IdBiglietto = :id")->execute([':id' => $id]);
                 $esito = 'confermato';
             } else {
-                $this->connessione->prepare('DELETE FROM OCCUPAZIONE_POSTO WHERE IdBiglietto = :id')->execute([':id' => $id]);
-                $this->connessione->prepare("UPDATE BIGLIETTO SET StatoPagamento = 'Annullato' WHERE IdBiglietto = :id")->execute([':id' => $id]);
+                $this->connessione->prepare('DELETE FROM prg1_OCCUPAZIONE_POSTO WHERE IdBiglietto = :id')->execute([':id' => $id]);
+                $this->connessione->prepare("UPDATE prg1_BIGLIETTO SET StatoPagamento = 'Annullato' WHERE IdBiglietto = :id")->execute([':id' => $id]);
                 $esito = 'annullato';
             }
             $this->connessione->commit();
@@ -177,9 +177,9 @@ class Biglietto
     {
         $q = $this->connessione->prepare(
             "SELECT b.CodTransazione, b.Importo, c.DataCorsa, sp.NomeStazione AS P, sa.NomeStazione AS A
-             FROM BIGLIETTO b JOIN CORSA c ON c.IdCorsa = b.IdCorsa
-             JOIN STAZIONE sp ON sp.IdStazione = b.IdStazionePartenza
-             JOIN STAZIONE sa ON sa.IdStazione = b.IdStazioneArrivo
+             FROM prg1_BIGLIETTO b JOIN prg1_CORSA c ON c.IdCorsa = b.IdCorsa
+             JOIN prg1_STAZIONE sp ON sp.IdStazione = b.IdStazionePartenza
+             JOIN prg1_STAZIONE sa ON sa.IdStazione = b.IdStazioneArrivo
              WHERE b.IdBiglietto = :id"
         );
         $q->execute([':id' => $idBiglietto]);
@@ -190,12 +190,12 @@ class Biglietto
     public function rilasciaPrenotazioniScadute(): void
     {
         $this->connessione->exec(
-            "DELETE FROM OCCUPAZIONE_POSTO WHERE Stato = 'Prenotato' AND IdBiglietto IN (
-                SELECT IdBiglietto FROM BIGLIETTO WHERE StatoPagamento = 'InAttesa'
+            "DELETE FROM prg1_OCCUPAZIONE_POSTO WHERE Stato = 'Prenotato' AND IdBiglietto IN (
+                SELECT IdBiglietto FROM prg1_BIGLIETTO WHERE StatoPagamento = 'InAttesa'
                   AND DataEmissione < (NOW() - INTERVAL 30 MINUTE))"
         );
         $this->connessione->exec(
-            "UPDATE BIGLIETTO SET StatoPagamento = 'Annullato'
+            "UPDATE prg1_BIGLIETTO SET StatoPagamento = 'Annullato'
              WHERE StatoPagamento = 'InAttesa' AND DataEmissione < (NOW() - INTERVAL 30 MINUTE)"
         );
     }
@@ -208,12 +208,12 @@ class Biglietto
                     sp.NomeStazione AS StazionePartenza, sa.NomeStazione AS StazioneArrivo,
                     MIN(op.MatricolaRotabile) AS MatricolaRotabile,
                     MIN(op.NumeroPosto) AS NumeroPosto
-             FROM BIGLIETTO b
-             JOIN CORSA c ON c.IdCorsa = b.IdCorsa
-             JOIN CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
-             JOIN STAZIONE sp ON sp.IdStazione = b.IdStazionePartenza
-             JOIN STAZIONE sa ON sa.IdStazione = b.IdStazioneArrivo
-             LEFT JOIN OCCUPAZIONE_POSTO op ON op.IdBiglietto = b.IdBiglietto
+             FROM prg1_BIGLIETTO b
+             JOIN prg1_CORSA c ON c.IdCorsa = b.IdCorsa
+             JOIN prg1_CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
+             JOIN prg1_STAZIONE sp ON sp.IdStazione = b.IdStazionePartenza
+             JOIN prg1_STAZIONE sa ON sa.IdStazione = b.IdStazioneArrivo
+             LEFT JOIN prg1_OCCUPAZIONE_POSTO op ON op.IdBiglietto = b.IdBiglietto
              WHERE b.IdUtente = :utente
              GROUP BY b.IdBiglietto ORDER BY b.DataEmissione DESC'
         );
@@ -226,8 +226,8 @@ class Biglietto
     {
         $istruzione = $this->connessione->prepare(
             "SELECT b.*, op.MatricolaRotabile, op.NumeroPosto
-             FROM BIGLIETTO b
-             LEFT JOIN OCCUPAZIONE_POSTO op ON op.IdBiglietto = b.IdBiglietto
+             FROM prg1_BIGLIETTO b
+             LEFT JOIN prg1_OCCUPAZIONE_POSTO op ON op.IdBiglietto = b.IdBiglietto
              WHERE b.IdBiglietto = :id AND b.IdUtente = :utente
                AND b.StatoPagamento = 'Confermato'
              ORDER BY op.IdOccupazione LIMIT 1"
@@ -256,7 +256,7 @@ class Biglietto
         );
         $tariffa = $this->calcolaImporto($dettagli['KmPartenza'], $dettagli['KmArrivo']);
         $inserimento = $this->connessione->prepare(
-            "INSERT INTO BIGLIETTO
+            "INSERT INTO prg1_BIGLIETTO
              (Importo, StatoPagamento, CodTransazione, IdUtente, IdCorsa, IdStazionePartenza, IdStazioneArrivo)
              VALUES (:importo, :stato, :transazione, :utente, :corsa, :partenza, :arrivo)"
         );
@@ -290,7 +290,7 @@ class Biglietto
         int $numeroPosto
     ): array {
         $corsa = $this->connessione->prepare(
-            "SELECT DataCorsa FROM CORSA WHERE IdCorsa = :id AND StatoCorsa = 'Programmata'
+            "SELECT DataCorsa FROM prg1_CORSA WHERE IdCorsa = :id AND StatoCorsa = 'Programmata'
              AND DataCorsa >= CURRENT_DATE FOR UPDATE"
         );
         $corsa->execute([':id' => $idCorsa]);
@@ -303,11 +303,11 @@ class Biglietto
 
         $bloccoPosto = $this->connessione->prepare(
             "SELECT p.MatricolaRotabile, s1.KmProgressivo AS KmPartenza, s2.KmProgressivo AS KmArrivo
-             FROM POSTO p
-             JOIN COMPOSIZIONE comp ON comp.MatricolaRotabile = p.MatricolaRotabile
-             JOIN CORSA c ON c.CodConvoglio = comp.CodConvoglio
-             JOIN STAZIONE s1 ON s1.IdStazione = :partenza
-             JOIN STAZIONE s2 ON s2.IdStazione = :arrivo
+             FROM prg1_POSTO p
+             JOIN prg1_COMPOSIZIONE comp ON comp.MatricolaRotabile = p.MatricolaRotabile
+             JOIN prg1_CORSA c ON c.CodConvoglio = comp.CodConvoglio
+             JOIN prg1_STAZIONE s1 ON s1.IdStazione = :partenza
+             JOIN prg1_STAZIONE s2 ON s2.IdStazione = :arrivo
              WHERE c.IdCorsa = :corsa AND p.MatricolaRotabile = :matricola AND p.NumeroPosto = :posto
              FOR UPDATE"
         );
@@ -323,7 +323,7 @@ class Biglietto
             throw new RuntimeException('Il posto selezionato non appartiene al convoglio della corsa.');
         }
         $tipo = $this->connessione->prepare(
-            "SELECT Tipologia FROM MATERIALE_ROTABILE WHERE Matricola = :matricola"
+            "SELECT Tipologia FROM prg1_MATERIALE_ROTABILE WHERE Matricola = :matricola"
         );
         $tipo->execute([':matricola' => $matricolaRotabile]);
         if ($tipo->fetchColumn() === 'Locomotiva') {
@@ -332,7 +332,7 @@ class Biglietto
 
         $segnaposto = implode(',', array_fill(0, count($subTratte), '?'));
         $occupati = $this->connessione->prepare(
-            "SELECT COUNT(*) FROM OCCUPAZIONE_POSTO
+            "SELECT COUNT(*) FROM prg1_OCCUPAZIONE_POSTO
              WHERE IdCorsa = ? AND IdSubTratta IN ($segnaposto)
                AND MatricolaRotabile = ? AND NumeroPosto = ? AND Stato IN ('Confermato', 'Prenotato')"
         );
@@ -344,7 +344,7 @@ class Biglietto
         return $posto;
     }
 
-    // Una riga di OCCUPAZIONE_POSTO per ogni sub-tratta percorsa: la chiave unica impedisce doppie vendite.
+    // Una riga di prg1_OCCUPAZIONE_POSTO per ogni sub-tratta percorsa: la chiave unica impedisce doppie vendite.
     private function inserisciOccupazioni(
         int $idBiglietto,
         int $idCorsa,
@@ -354,7 +354,7 @@ class Biglietto
         string $stato = 'Confermato'
     ): void {
         $istruzione = $this->connessione->prepare(
-            "INSERT INTO OCCUPAZIONE_POSTO
+            "INSERT INTO prg1_OCCUPAZIONE_POSTO
              (Stato, IdBiglietto, IdCorsa, IdSubTratta, MatricolaRotabile, NumeroPosto)
              VALUES (:stato, :biglietto, :corsa, :subtratta, :matricola, :posto)"
         );

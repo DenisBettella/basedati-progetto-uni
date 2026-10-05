@@ -17,15 +17,15 @@ class Utente
     {
         $this->db->beginTransaction();
         try {
-            $this->db->prepare('INSERT INTO PS_UTENTE (Nome, Cognome, Email, Password, Ruolo) VALUES (?, ?, ?, ?, ?)')
+            $this->db->prepare('INSERT INTO prg2_PS_UTENTE (Nome, Cognome, Email, Password, Ruolo) VALUES (?, ?, ?, ?, ?)')
                 ->execute([$nome, $cognome, $email, password_hash($password, PASSWORD_DEFAULT), $ruolo]);
             $id = (int) $this->db->lastInsertId();
             $saldo = $ruolo === 'Cliente' ? self::SALDO_INIZIALE_CENTESIMI : 0;
-            $this->db->prepare('INSERT INTO PS_CONTO (IdUtente, Saldo) VALUES (?, ?)')
+            $this->db->prepare('INSERT INTO prg2_PS_CONTO (IdUtente, Saldo) VALUES (?, ?)')
                 ->execute([$id, centesimi_in_decimale($saldo)]);
             if ($saldo > 0) {
                 $this->db->prepare(
-                    "INSERT INTO PS_MOVIMENTO (IdConto, Tipo, Metodo, Importo, SaldoDopo, Descrizione)
+                    "INSERT INTO prg2_PS_MOVIMENTO (IdConto, Tipo, Metodo, Importo, SaldoDopo, Descrizione)
                      VALUES (?, 'Entrata', 'Conto', ?, ?, 'Credito iniziale di benvenuto')"
                 )->execute([(int) $this->db->lastInsertId(), centesimi_in_decimale($saldo), centesimi_in_decimale($saldo)]);
             }
@@ -42,7 +42,7 @@ class Utente
 
     public function autentica(string $email, string $password): array
     {
-        $query = $this->db->prepare('SELECT IdUtente, Nome, Cognome, Email, Password, Ruolo FROM PS_UTENTE WHERE Email = ?');
+        $query = $this->db->prepare('SELECT IdUtente, Nome, Cognome, Email, Password, Ruolo FROM prg2_PS_UTENTE WHERE Email = ?');
         $query->execute([$email]);
         $account = $query->fetch();
         if (!$account || !password_verify($password, $account['Password'])) {

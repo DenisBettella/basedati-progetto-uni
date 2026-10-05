@@ -25,26 +25,26 @@ function route_admin(string $azione, PDO $db, Corsa $corsaModel, Biglietto $bigl
             }
             $reportCorseQuery = $db->prepare(
                 "SELECT c.IdCorsa, c.DataCorsa, c.StatoCorsa, cv.Denominazione AS NomeConvoglio,
-                    CONCAT((SELECT s.NomeStazione FROM FERMATA f JOIN STAZIONE s ON s.IdStazione = f.IdStazione
+                    CONCAT((SELECT s.NomeStazione FROM prg1_FERMATA f JOIN prg1_STAZIONE s ON s.IdStazione = f.IdStazione
                             WHERE f.IdCorsa = c.IdCorsa ORDER BY f.OrdineFermata LIMIT 1),
                            ' → ',
-                           (SELECT s.NomeStazione FROM FERMATA f JOIN STAZIONE s ON s.IdStazione = f.IdStazione
+                           (SELECT s.NomeStazione FROM prg1_FERMATA f JOIN prg1_STAZIONE s ON s.IdStazione = f.IdStazione
                             WHERE f.IdCorsa = c.IdCorsa ORDER BY f.OrdineFermata DESC LIMIT 1)) AS Itinerario,
-                    (SELECT COUNT(*) FROM BIGLIETTO b WHERE b.IdCorsa = c.IdCorsa AND b.StatoPagamento = 'Confermato') AS Biglietti,
-                    (SELECT COALESCE(SUM(b.Importo), 0) FROM BIGLIETTO b
+                    (SELECT COUNT(*) FROM prg1_BIGLIETTO b WHERE b.IdCorsa = c.IdCorsa AND b.StatoPagamento = 'Confermato') AS Biglietti,
+                    (SELECT COALESCE(SUM(b.Importo), 0) FROM prg1_BIGLIETTO b
                      WHERE b.IdCorsa = c.IdCorsa AND b.StatoPagamento = 'Confermato') AS Ricavi,
-                    (SELECT COALESCE(SUM(m.PostiTotali), 0) FROM COMPOSIZIONE cp
-                     JOIN MATERIALE_ROTABILE m ON m.Matricola = cp.MatricolaRotabile
+                    (SELECT COALESCE(SUM(m.PostiTotali), 0) FROM prg1_COMPOSIZIONE cp
+                     JOIN prg1_MATERIALE_ROTABILE m ON m.Matricola = cp.MatricolaRotabile
                      WHERE cp.CodConvoglio = c.CodConvoglio) AS PostiTotali,
                     (SELECT ABS(MAX(s.KmProgressivo) - MIN(s.KmProgressivo)) * 5
-                     FROM FERMATA f JOIN STAZIONE s ON s.IdStazione = f.IdStazione
+                     FROM prg1_FERMATA f JOIN prg1_STAZIONE s ON s.IdStazione = f.IdStazione
                      WHERE f.IdCorsa = c.IdCorsa) AS Costi,
-                    (SELECT COALESCE(SUM(b.Importo), 0) FROM BIGLIETTO b
+                    (SELECT COALESCE(SUM(b.Importo), 0) FROM prg1_BIGLIETTO b
                      WHERE b.IdCorsa = c.IdCorsa AND b.StatoPagamento = 'Confermato')
                       - (SELECT ABS(MAX(s.KmProgressivo) - MIN(s.KmProgressivo)) * 5
-                         FROM FERMATA f JOIN STAZIONE s ON s.IdStazione = f.IdStazione
+                         FROM prg1_FERMATA f JOIN prg1_STAZIONE s ON s.IdStazione = f.IdStazione
                          WHERE f.IdCorsa = c.IdCorsa) AS Margine
-                 FROM CORSA c JOIN CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
+                 FROM prg1_CORSA c JOIN prg1_CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
                  WHERE c.DataCorsa BETWEEN :dal AND :al
                  ORDER BY c.DataCorsa DESC"
             );
@@ -54,15 +54,15 @@ function route_admin(string $azione, PDO $db, Corsa $corsaModel, Biglietto $bigl
                 "SELECT c.IdCorsa, c.DataCorsa, cv.Denominazione AS NomeConvoglio,
                     sp.NomeStazione AS Partenza, sa.NomeStazione AS Arrivo,
                     COUNT(DISTINCT CASE WHEN op.Stato IN ('Confermato', 'Prenotato') THEN CONCAT(op.MatricolaRotabile, '-', op.NumeroPosto) END) AS Occupati,
-                    (SELECT COALESCE(SUM(m.PostiTotali), 0) FROM COMPOSIZIONE cp
-                     JOIN MATERIALE_ROTABILE m ON m.Matricola = cp.MatricolaRotabile
+                    (SELECT COALESCE(SUM(m.PostiTotali), 0) FROM prg1_COMPOSIZIONE cp
+                     JOIN prg1_MATERIALE_ROTABILE m ON m.Matricola = cp.MatricolaRotabile
                      WHERE cp.CodConvoglio = c.CodConvoglio) AS Capienza
-                 FROM PERCORRENZA p JOIN CORSA c ON c.IdCorsa = p.IdCorsa
-                 JOIN CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
-                 JOIN SUB_TRATTA st ON st.IdSubTratta = p.IdSubTratta
-                 JOIN STAZIONE sp ON sp.IdStazione = st.IdStazionePartenza
-                 JOIN STAZIONE sa ON sa.IdStazione = st.IdStazioneArrivo
-                 LEFT JOIN OCCUPAZIONE_POSTO op ON op.IdCorsa = p.IdCorsa AND op.IdSubTratta = p.IdSubTratta
+                 FROM prg1_PERCORRENZA p JOIN prg1_CORSA c ON c.IdCorsa = p.IdCorsa
+                 JOIN prg1_CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
+                 JOIN prg1_SUB_TRATTA st ON st.IdSubTratta = p.IdSubTratta
+                 JOIN prg1_STAZIONE sp ON sp.IdStazione = st.IdStazionePartenza
+                 JOIN prg1_STAZIONE sa ON sa.IdStazione = st.IdStazioneArrivo
+                 LEFT JOIN prg1_OCCUPAZIONE_POSTO op ON op.IdCorsa = p.IdCorsa AND op.IdSubTratta = p.IdSubTratta
                  WHERE c.DataCorsa BETWEEN :dal AND :al
                  GROUP BY c.IdCorsa, p.IdSubTratta ORDER BY c.DataCorsa DESC, p.OraInizioImpegno"
             );
@@ -70,8 +70,8 @@ function route_admin(string $azione, PDO $db, Corsa $corsaModel, Biglietto $bigl
             $riempimento = $riempimentoQuery->fetchAll();
             $richieste = $db->prepare(
                 'SELECT r.*, sp.NomeStazione AS NomePartenza, sa.NomeStazione AS NomeArrivo
-                 FROM RICHIESTA_CORSA r JOIN STAZIONE sp ON sp.IdStazione = r.IdStazionePartenza
-                 JOIN STAZIONE sa ON sa.IdStazione = r.IdStazioneArrivo
+                 FROM prg1_RICHIESTA_CORSA r JOIN prg1_STAZIONE sp ON sp.IdStazione = r.IdStazionePartenza
+                 JOIN prg1_STAZIONE sa ON sa.IdStazione = r.IdStazioneArrivo
                  WHERE r.IdUtente = :utente ORDER BY r.DataRichiesta DESC'
             );
             $richieste->execute([':utente' => utente_corrente()['IdUtente']]);
@@ -103,7 +103,7 @@ function route_admin(string $azione, PDO $db, Corsa $corsaModel, Biglietto $bigl
                 throw new RuntimeException('Partenza e arrivo devono essere diversi.');
             }
             $inserimento = $db->prepare(
-                "INSERT INTO RICHIESTA_CORSA
+                "INSERT INTO prg1_RICHIESTA_CORSA
                  (IdUtente, DataCorsa, IdStazionePartenza, IdStazioneArrivo, OraPartenza)
                  VALUES (:utente, :data, :partenza, :arrivo, :ora)"
             );

@@ -349,7 +349,7 @@ class Corsa
     }
 
     // Scrive una prg1_FERMATA per ogni stazione e una prg1_PERCORRENZA per ogni sub-tratta attraversata.
-    // Gli orari si stimano a 50 km/h; prima di ogni impegno si verifica che binario e convoglio siano liberi.
+    // Se una sub-tratta è occupata, il convoglio attende nella stazione corrente prima di impegnarla.
     // Restituisce l'istante di arrivo all'ultima stazione.
     private function salvaFermateEPercorrenze(int $idCorsa, int $convoglioId, array $percorso, DateTimeImmutable $inizio): DateTimeImmutable
     {
@@ -372,49 +372,55 @@ class Corsa
         $ultimo = count($percorso) - 1;
         $orologio = $inizio;
         foreach ($percorso as $indice => $stazione) {
+            $orologioPartenza = null;
+            $orologioSuccessivo = null;
+            if ($indice < $ultimo) {
+                $successiva = $percorso[$indice + 1];
+                $distanza = abs((float) $stazione['KmProgressivo'] - (float) $successiva['KmProgressivo']);
+                $minuti = max(1, (int) ceil($distanza / 50 * 60));
+                $cercaSubTratta->execute([
+                    ':a1' => (int) $stazione['IdStazione'],
+                    ':b1' => (int) $successiva['IdStazione'],
+                    ':b2' => (int) $successiva['IdStazione'],
+                    ':a2' => (int) $stazione['IdStazione'],
+                ]);
+                $idSubTratta = (int) $cercaSubTratta->fetchColumn();
+                if (!$idSubTratta) {
+                    throw new RuntimeException('Manca una sub-tratta tra due stazioni consecutive.');
+                }
+
+                // Il blocco sulla sub-tratta serializza le corse concorrenti sullo stesso binario.
+                $bloccaSubTratta->execute([':id' => $idSubTratta]);
+                $bloccaSubTratta->fetchColumn();
+                $orologioPartenza = $this->prossimaPartenzaLibera(
+                    $idCorsa,
+                    $convoglioId,
+                    $idSubTratta,
+                    $orologio,
+                    $minuti
+                );
+                $orologioSuccessivo = $orologioPartenza->modify('+' . $minuti . ' minutes');
+                if ($orologioSuccessivo->format('Y-m-d') !== $inizio->format('Y-m-d')) {
+                    throw new RuntimeException('La corsa supera la mezzanotte; scegli un orario di partenza precedente.');
+                }
+                $inserisciPercorrenza->execute([
+                    ':corsa' => $idCorsa,
+                    ':subtratta' => $idSubTratta,
+                    ':inizio' => $orologioPartenza->format('Y-m-d H:i:s'),
+                    ':fine' => $orologioSuccessivo->format('Y-m-d H:i:s'),
+                ]);
+            }
+
             $inserisciFermata->execute([
                 ':corsa' => $idCorsa,
                 ':stazione' => (int) $stazione['IdStazione'],
                 ':ordine' => $indice + 1,
                 ':arrivo' => $indice === 0 ? null : $orologio->format('H:i:s'),
-                ':partenza' => $indice === $ultimo ? null : $orologio->format('H:i:s'),
+                ':partenza' => $orologioPartenza === null ? null : $orologioPartenza->format('H:i:s'),
             ]);
-            if ($indice === $ultimo) {
-                break;
+            if ($orologioSuccessivo !== null) {
+                $orologio = $orologioSuccessivo;
             }
-
-            $successiva = $percorso[$indice + 1];
-            $distanza = abs((float) $stazione['KmProgressivo'] - (float) $successiva['KmProgressivo']);
-            $minuti = max(1, (int) ceil($distanza / 50 * 60));
-            $orologioSuccessivo = $orologio->modify('+' . $minuti . ' minutes');
-            if ($orologioSuccessivo->format('Y-m-d') !== $inizio->format('Y-m-d')) {
-                throw new RuntimeException('La corsa supera la mezzanotte; scegli un orario di partenza precedente.');
-            }
-
-            $cercaSubTratta->execute([
-                ':a1' => (int) $stazione['IdStazione'],
-                ':b1' => (int) $successiva['IdStazione'],
-                ':b2' => (int) $successiva['IdStazione'],
-                ':a2' => (int) $stazione['IdStazione'],
-            ]);
-            $idSubTratta = (int) $cercaSubTratta->fetchColumn();
-            if (!$idSubTratta) {
-                throw new RuntimeException('Manca una sub-tratta tra due stazioni consecutive.');
-            }
-
-            // Il blocco sulla sub-tratta serializza le corse concorrenti sullo stesso binario.
-            $bloccaSubTratta->execute([':id' => $idSubTratta]);
-            $bloccaSubTratta->fetchColumn();
-            $istanteInizio = $orologio->format('Y-m-d H:i:s');
-            $istanteFine = $orologioSuccessivo->format('Y-m-d H:i:s');
-            $this->verificaConflitti($idCorsa, $convoglioId, $idSubTratta, $istanteInizio, $istanteFine);
-            $inserisciPercorrenza->execute([
-                ':corsa' => $idCorsa,
-                ':subtratta' => $idSubTratta,
-                ':inizio' => $istanteInizio,
-                ':fine' => $istanteFine,
-            ]);
-            $orologio = $orologioSuccessivo;
         }
         return $orologio;
     }
@@ -505,33 +511,58 @@ class Corsa
         }
     }
 
-    // Regole di esclusione (due controlli): la linea è a binario unico, quindi una sub-tratta non può
-    // essere impegnata da due corse nello stesso intervallo; un convoglio non può fare due corse insieme.
-    private function verificaConflitti(int $idCorsa, int $convoglioId, int $idSubTratta, string $inizio, string $fine): void
+    // Attende nella stazione corrente finché la sub-tratta è libera; un convoglio non può sovrapporre corse.
+    private function prossimaPartenzaLibera(
+        int $idCorsa,
+        int $convoglioId,
+        int $idSubTratta,
+        DateTimeImmutable $arrivoStazione,
+        int $minutiPercorrenza
+    ): DateTimeImmutable
     {
-        $tratta = $this->connessione->prepare(
-            'SELECT p.IdCorsa FROM prg1_PERCORRENZA p JOIN prg1_CORSA c ON c.IdCorsa = p.IdCorsa
+        $partenza = $arrivoStazione;
+        $conflittiTratta = $this->connessione->prepare(
+            'SELECT p.OraFineImpegno FROM prg1_PERCORRENZA p JOIN prg1_CORSA c ON c.IdCorsa = p.IdCorsa
              WHERE p.IdSubTratta = :subtratta AND c.StatoCorsa <> \'Soppressa\'
                AND p.IdCorsa <> :corsa AND p.OraInizioImpegno < :fine AND p.OraFineImpegno > :inizio
-             LIMIT 1 FOR UPDATE'
+             ORDER BY p.OraFineImpegno FOR UPDATE'
         );
-        $tratta->execute([
-            ':subtratta' => $idSubTratta, ':corsa' => $idCorsa, ':inizio' => $inizio, ':fine' => $fine,
-        ]);
-        if ($tratta->fetchColumn() !== false) {
-            throw new RuntimeException('Orario non disponibile: una sub-tratta a binario unico è già impegnata in quel momento.');
-        }
         $convoglio = $this->connessione->prepare(
             'SELECT p.IdCorsa FROM prg1_PERCORRENZA p JOIN prg1_CORSA c ON c.IdCorsa = p.IdCorsa
              WHERE c.CodConvoglio = :convoglio AND c.StatoCorsa <> \'Soppressa\'
                AND p.IdCorsa <> :corsa AND p.OraInizioImpegno < :fine AND p.OraFineImpegno > :inizio
              LIMIT 1 FOR UPDATE'
         );
-        $convoglio->execute([
-            ':convoglio' => $convoglioId, ':corsa' => $idCorsa, ':inizio' => $inizio, ':fine' => $fine,
-        ]);
-        if ($convoglio->fetchColumn() !== false) {
-            throw new RuntimeException('Il convoglio è già assegnato a un’altra corsa in quell’orario.');
+        while (true) {
+            $fine = $partenza->modify('+' . $minutiPercorrenza . ' minutes');
+            if ($fine->format('Y-m-d') !== $arrivoStazione->format('Y-m-d')) {
+                throw new RuntimeException('La corsa supera la mezzanotte; scegli un orario di partenza precedente.');
+            }
+            $inizioSql = $partenza->format('Y-m-d H:i:s');
+            $fineSql = $fine->format('Y-m-d H:i:s');
+            $convoglio->execute([
+                ':convoglio' => $convoglioId,
+                ':corsa' => $idCorsa,
+                ':inizio' => $arrivoStazione->format('Y-m-d H:i:s'),
+                ':fine' => $fineSql,
+            ]);
+            if ($convoglio->fetchColumn() !== false) {
+                throw new RuntimeException('Il convoglio è già assegnato a un’altra corsa in quell’orario.');
+            }
+            $conflittiTratta->execute([
+                ':subtratta' => $idSubTratta, ':corsa' => $idCorsa, ':inizio' => $inizioSql, ':fine' => $fineSql,
+            ]);
+            $fineConflitto = null;
+            foreach ($conflittiTratta->fetchAll(PDO::FETCH_COLUMN) as $fineOccupazione) {
+                $istante = new DateTimeImmutable($fineOccupazione);
+                if ($fineConflitto === null || $istante > $fineConflitto) {
+                    $fineConflitto = $istante;
+                }
+            }
+            if ($fineConflitto === null) {
+                return $partenza;
+            }
+            $partenza = $fineConflitto;
         }
     }
 }

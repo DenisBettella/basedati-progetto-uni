@@ -49,7 +49,7 @@ Nomi di variabili, funzioni e metodi sono in italiano, coerenti con le tabelle d
 - Account Cliente, autenticazione, acquisto dimostrativo, storico, modifica e annullamento con rilascio del posto.
 - Backoffice amministrativo per riempimento, redditività, corse vuote e richieste straordinarie.
 - Backoffice di esercizio per composizioni, disponibilità dei rotabili e pianificazione/modifica/eliminazione corse.
-- Controlli transazionali sulla disponibilità dei posti e sul conflitto di occupazione delle sub-tratte a binario unico.
+- Controlli transazionali sulla disponibilità dei posti e sul conflitto di occupazione delle sub-tratte a binario unico; se un treno in arrivo occupa la tratta successiva, il convoglio attende in stazione e gli orari successivi vengono aggiornati.
 
 ## Assunzioni e limiti
 

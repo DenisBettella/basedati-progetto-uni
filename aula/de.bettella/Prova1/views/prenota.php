@@ -6,22 +6,24 @@
         <input type="hidden" name="idCorsa" value="<?= (int) $corsa['IdCorsa'] ?>">
         <div class="form-grid">
             <div><label for="partenza">Stazione di partenza</label><select id="partenza" name="partenza" required>
-                <option value="">Seleziona</option><?php foreach ($fermate as $f): ?>
-                    <option value="<?= (int) $f['IdStazione'] ?>" <?= (string) $partenza === (string) $f['IdStazione'] ? 'selected' : '' ?>><?= h($f['NomeStazione']) ?></option>
-                <?php endforeach; ?>
-            </select></div>
+                    <option value="">Seleziona</option><?php foreach ($fermate as $f): ?>
+                        <option value="<?= (int) $f['IdStazione'] ?>" <?= (string) $partenza === (string) $f['IdStazione'] ? 'selected' : '' ?>><?= h($f['NomeStazione']) ?></option>
+                    <?php endforeach; ?>
+                </select></div>
             <div><label for="arrivo">Stazione di arrivo</label><select id="arrivo" name="arrivo" required>
-                <option value="">Seleziona</option><?php foreach ($fermate as $f): ?>
-                    <option value="<?= (int) $f['IdStazione'] ?>" <?= (string) $arrivo === (string) $f['IdStazione'] ? 'selected' : '' ?>><?= h($f['NomeStazione']) ?></option>
-                <?php endforeach; ?>
-            </select></div>
+                    <option value="">Seleziona</option><?php foreach ($fermate as $f): ?>
+                        <option value="<?= (int) $f['IdStazione'] ?>" <?= (string) $arrivo === (string) $f['IdStazione'] ? 'selected' : '' ?>><?= h($f['NomeStazione']) ?></option>
+                    <?php endforeach; ?>
+                </select></div>
         </div>
         <p><button type="submit" class="secondary">Verifica posti</button></p>
     </form>
-    <?php if ($erroreDisponibilita): ?><p class="notice error"><?= h($erroreDisponibilita) ?></p><?php endif; ?>
+    <?php if ($erroreDisponibilita): ?>
+        <p class="notice error"><?= h($erroreDisponibilita) ?></p><?php endif; ?>
     <?php if ($partenza && $arrivo && !$erroreDisponibilita): ?>
         <?php $km = abs((float) $kmPartenza - (float) $kmArrivo); ?>
-        <p>Tariffa calcolata: <strong><?= number_format($km * 5, 2, ',', '.') ?> €</strong> · <?= number_format($km, 2, ',', '.') ?> km (5,00 €/km).</p>
+        <p>Tariffa calcolata: <strong><?= number_format($km * 5, 2, ',', '.') ?> €</strong> ·
+            <?= number_format($km, 2, ',', '.') ?> km (5,00 €/km).</p>
         <?php if (utente_corrente() && utente_corrente()['Ruolo'] === 'Cliente'): ?>
             <?php if ($posti): ?>
                 <form method="post" action="?action=acquista">
@@ -31,13 +33,18 @@
                     <input type="hidden" name="arrivo" value="<?= (int) $arrivo ?>">
                     <div class="form-grid">
                         <div><label for="posto">Posto disponibile</label><select id="posto" name="posto" required>
-                            <?php foreach ($posti as $posto): ?><option value="<?= h($posto['MatricolaRotabile'] . '|' . $posto['NumeroPosto']) ?>"><?= h($posto['MatricolaRotabile']) ?> · Posto <?= (int) $posto['NumeroPosto'] ?></option><?php endforeach; ?>
-                        </select></div>
+                                <?php foreach ($posti as $posto): ?>
+                                    <option value="<?= h($posto['MatricolaRotabile'] . '|' . $posto['NumeroPosto']) ?>">
+                                        <?= h($posto['MatricolaRotabile']) ?> · Posto <?= (int) $posto['NumeroPosto'] ?></option>
+                                <?php endforeach; ?>
+                            </select></div>
                     </div>
-                    <p class="notice">Dopo la conferma verrai portato su Pay Steam per autorizzare il pagamento. Il posto resta riservato per 30 minuti.</p>
+                    <p class="notice">Dopo la conferma verrai portato su Pay Steam per autorizzare il pagamento. Il posto resta
+                        riservato per 30 minuti.</p>
                     <p><button type="submit">Prenota e paga con Pay Steam</button></p>
                 </form>
-            <?php else: ?><p class="notice">Non ci sono posti disponibili per l’intero percorso selezionato.</p><?php endif; ?>
+            <?php else: ?>
+                <p class="notice">Non ci sono posti disponibili per l’intero percorso selezionato.</p><?php endif; ?>
         <?php elseif ($partenza && $arrivo): ?>
             <p><a class="button" href="?action=login">Accedi per prenotare</a></p>
         <?php endif; ?>

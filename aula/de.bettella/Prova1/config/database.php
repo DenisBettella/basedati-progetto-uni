@@ -1,5 +1,6 @@
 <?php
-class Database {
+class Database
+{
     private string $host;
     private string $nomeDatabase;
     private string $nomeUtente;

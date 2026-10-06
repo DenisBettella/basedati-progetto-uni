@@ -35,11 +35,11 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             }
             $materialeDisponibile = $db->prepare(
                 $convoglioInModifica
-                    ? 'SELECT m.* FROM prg1_MATERIALE_ROTABILE m WHERE NOT EXISTS (
+                ? 'SELECT m.* FROM prg1_MATERIALE_ROTABILE m WHERE NOT EXISTS (
                            SELECT 1 FROM prg1_COMPOSIZIONE comp WHERE comp.MatricolaRotabile = m.Matricola
                              AND comp.CodConvoglio <> :convoglio
                        ) ORDER BY m.Tipologia, m.Matricola'
-                    : 'SELECT m.* FROM prg1_MATERIALE_ROTABILE m WHERE NOT EXISTS (
+                : 'SELECT m.* FROM prg1_MATERIALE_ROTABILE m WHERE NOT EXISTS (
                            SELECT 1 FROM prg1_COMPOSIZIONE comp WHERE comp.MatricolaRotabile = m.Matricola
                        ) ORDER BY m.Tipologia, m.Matricola'
             );
@@ -126,8 +126,10 @@ function route_esercizio(string $azione, PDO $db, Corsa $corsaModel, Biglietto $
             $locomotive = count(array_filter($tipi, static fn(array $r): bool => $r['Tipologia'] === 'Locomotiva'));
             $automotrices = count(array_filter($tipi, static fn(array $r): bool => $r['Tipologia'] === 'Automotrice'));
             $carrozze = count(array_filter($tipi, static fn(array $r): bool => in_array($r['Tipologia'], ['Carrozza', 'Bagagliaio'], true)));
-            if ($locomotive > 1 || ($locomotive === 1 && ($automotrices > 0 || $carrozze < 1))
-                || ($locomotive === 0 && $automotrices < 1)) {
+            if (
+                $locomotive > 1 || ($locomotive === 1 && ($automotrices > 0 || $carrozze < 1))
+                || ($locomotive === 0 && $automotrices < 1)
+            ) {
                 throw new RuntimeException('Composizione non valida: serve una locomotiva e un veicolo passeggeri, oppure un’automotrice.');
             }
             $tipoPerMatricola = [];

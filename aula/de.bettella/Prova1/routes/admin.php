@@ -15,8 +15,10 @@ function route_admin(string $azione, PDO $db, Corsa $corsaModel, Biglietto $bigl
             }
             foreach ([$periodoDal, $periodoAl] as $dataPeriodo) {
                 $periodoInterpretato = DateTimeImmutable::createFromFormat('!Y-m-d', $dataPeriodo);
-                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataPeriodo)
-                    || !$periodoInterpretato || $periodoInterpretato->format('Y-m-d') !== $dataPeriodo) {
+                if (
+                    !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataPeriodo)
+                    || !$periodoInterpretato || $periodoInterpretato->format('Y-m-d') !== $dataPeriodo
+                ) {
                     throw new RuntimeException('Seleziona un intervallo di date valido.');
                 }
             }
@@ -93,8 +95,10 @@ function route_admin(string $azione, PDO $db, Corsa $corsaModel, Biglietto $bigl
             $ora = (string) ($_POST['ora'] ?? '');
             $dataRichiesta = DateTimeImmutable::createFromFormat('!Y-m-d', $data);
             $oraRichiesta = DateTimeImmutable::createFromFormat('!H:i', $ora);
-            if (!$dataRichiesta || $dataRichiesta->format('Y-m-d') !== $data || $dataRichiesta < new DateTimeImmutable('today')
-                || !$oraRichiesta || $oraRichiesta->format('H:i') !== $ora) {
+            if (
+                !$dataRichiesta || $dataRichiesta->format('Y-m-d') !== $data || $dataRichiesta < new DateTimeImmutable('today')
+                || !$oraRichiesta || $oraRichiesta->format('H:i') !== $ora
+            ) {
                 throw new RuntimeException('Data e ora della richiesta non valide.');
             }
             $partenza = intero_positivo($_POST['partenza'] ?? null, 'Partenza');
@@ -108,8 +112,11 @@ function route_admin(string $azione, PDO $db, Corsa $corsaModel, Biglietto $bigl
                  VALUES (:utente, :data, :partenza, :arrivo, :ora)"
             );
             $inserimento->execute([
-                ':utente' => $utente['IdUtente'], ':data' => $data, ':partenza' => $partenza,
-                ':arrivo' => $arrivo, ':ora' => $ora . ':00',
+                ':utente' => $utente['IdUtente'],
+                ':data' => $data,
+                ':partenza' => $partenza,
+                ':arrivo' => $arrivo,
+                ':ora' => $ora . ':00',
             ]);
             $_SESSION['messaggio_richiesta_corsa'] = ['tipo' => 'success', 'testo' => 'Richiesta inviata all’ufficio esercizio.'];
             reindirizza('?action=amministrazione#richiedi-corsa');

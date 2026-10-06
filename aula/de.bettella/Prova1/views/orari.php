@@ -75,7 +75,8 @@
                         <td><?= h(formatta_data($corsa['DataCorsa'])) ?></td>
                         <td><?= h($corsa['StazionePartenza']) ?> · <?= h(substr($corsa['OraPartenzaPrevista'], 0, 5)) ?></td>
                         <td><?= h($corsa['StazioneArrivo']) ?> · <?= h(substr($corsa['OraArrivoPrevista'], 0, 5)) ?></td>
-                        <td><?= h((new DateTime($corsa['OraPartenzaPrevista']))->diff(new DateTime($corsa['OraArrivoPrevista']))->format('%H:%I')) ?></td>
+                        <td><?= h((new DateTime($corsa['OraPartenzaPrevista']))->diff(new DateTime($corsa['OraArrivoPrevista']))->format('%H:%I')) ?>
+                        </td>
                         <td><a class="button"
                                 href="?action=prenota&idCorsa=<?= (int) $corsa['IdCorsa'] ?>&amp;partenza=<?= (int) $corsa['IdStazionePartenza'] ?>&amp;arrivo=<?= (int) $corsa['IdStazioneArrivo'] ?>">Scegli
                                 posto</a></td>

@@ -274,8 +274,10 @@ class Corsa
     {
         $giorno = DateTimeImmutable::createFromFormat('!Y-m-d', $data);
         $orario = DateTimeImmutable::createFromFormat('!H:i', $ora);
-        if (!$giorno || $giorno->format('Y-m-d') !== $data || $giorno < new DateTimeImmutable('today')
-            || !$orario || $orario->format('H:i') !== $ora) {
+        if (
+            !$giorno || $giorno->format('Y-m-d') !== $data || $giorno < new DateTimeImmutable('today')
+            || !$orario || $orario->format('H:i') !== $ora
+        ) {
             throw new RuntimeException('Data o ora non valida: la corsa deve essere futura e l’orario nel formato HH:MM.');
         }
         if ($partenza === $arrivo) {
@@ -445,9 +447,11 @@ class Corsa
              WHERE comp.CodConvoglio = :id AND m.Tipologia IN ('Carrozza', 'Bagagliaio')"
         );
         $carrozze->execute([':id' => $convoglioId]);
-        if (!$conteggi || $locomotive > 1
+        if (
+            !$conteggi || $locomotive > 1
             || ($locomotive === 1 && ($automotrici > 0 || (int) $carrozze->fetchColumn() < 1))
-            || ($locomotive === 0 && $automotrici < 1)) {
+            || ($locomotive === 0 && $automotrici < 1)
+        ) {
             throw new RuntimeException('Composizione non marciante: serve una locomotiva e almeno un veicolo passeggeri, oppure un’automotrice.');
         }
     }
@@ -518,8 +522,7 @@ class Corsa
         int $idSubTratta,
         DateTimeImmutable $arrivoStazione,
         int $minutiPercorrenza
-    ): DateTimeImmutable
-    {
+    ): DateTimeImmutable {
         $partenza = $arrivoStazione;
         $conflittiTratta = $this->connessione->prepare(
             'SELECT p.OraFineImpegno FROM prg1_PERCORRENZA p JOIN prg1_CORSA c ON c.IdCorsa = p.IdCorsa
@@ -550,7 +553,10 @@ class Corsa
                 throw new RuntimeException('Il convoglio è già assegnato a un’altra corsa in quell’orario.');
             }
             $conflittiTratta->execute([
-                ':subtratta' => $idSubTratta, ':corsa' => $idCorsa, ':inizio' => $inizioSql, ':fine' => $fineSql,
+                ':subtratta' => $idSubTratta,
+                ':corsa' => $idCorsa,
+                ':inizio' => $inizioSql,
+                ':fine' => $fineSql,
             ]);
             $fineConflitto = null;
             foreach ($conflittiTratta->fetchAll(PDO::FETCH_COLUMN) as $fineOccupazione) {

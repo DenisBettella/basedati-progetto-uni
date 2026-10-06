@@ -39,8 +39,10 @@ try {
     $utentePost = utente_corrente();
     $erroreNelModuloConvogli = $azionePost === 'salva-convoglio'
         && ($utentePost['Ruolo'] ?? null) === 'OperatoreEsercizio';
-    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
-        && (http_response_code() < 400 || $erroreNelModuloConvogli)) {
+    if (
+        ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+        && (http_response_code() < 400 || $erroreNelModuloConvogli)
+    ) {
         $urlRitorno = url_ritorno_form($azionePost, $_POST);
         if ($urlRitorno !== null) {
             $datiPrecedenti = $_POST;

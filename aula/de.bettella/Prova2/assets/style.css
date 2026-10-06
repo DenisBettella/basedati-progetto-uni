@@ -34,7 +34,7 @@ body > footer {
 }
 
 header {
-    background: linear-gradient(120deg, var(--navy), #0a4876);
+    background: linear-gradient(120deg, var(--navy), #e3a41c);
     color: white;
     padding: 1rem max(1.25rem, calc((100vw - 1120px)/2));
     border-bottom: 3px solid var(--gold);
@@ -315,7 +315,7 @@ th {
 }
 
 footer {
-    background: linear-gradient(120deg, #0a4876, var(--navy));
+    background: linear-gradient(120deg, #e3a41c, var(--navy));
     color: #cfe0ec;
     padding: 2rem 1rem;
     text-align: center;

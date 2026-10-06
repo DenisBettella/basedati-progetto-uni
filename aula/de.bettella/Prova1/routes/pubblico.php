@@ -40,6 +40,7 @@ function route_pubblico(string $azione, PDO $db, Corsa $corsaModel, Biglietto $b
             mostra_vista('orari', [
                 'titolo' => 'Orari e biglietti',
                 'stazioni' => $corsaModel->elencoStazioni(),
+                'diagrammaCorse' => $corsaModel->diagrammaOrario($data),
                 'corse' => $ricercaEseguita ? $corsaModel->cercaOrari($partenza, $arrivo, $data) : [],
                 'corseFuture' => $corsaModel->corseFuture(),
                 'partenza' => $partenza,

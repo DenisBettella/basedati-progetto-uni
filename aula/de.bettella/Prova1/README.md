@@ -45,7 +45,7 @@ Nomi di variabili, funzioni e metodi sono in italiano, coerenti con le tabelle d
 ## Funzionalità
 
 - Pagine pubbliche per stazioni, chilometraggio, inventario e composizione dei convogli.
-- Ricerca orari per data e tratta; prenotazioni associate al posto su ogni sub-tratta.
+- Ricerca orari per data e tratta, con tabella dinamica giornaliera di arrivi e partenze per stazione; le soste d’attesa per l’incrocio sono evidenziate. Prenotazioni associate al posto su ogni sub-tratta.
 - Account Cliente, autenticazione, acquisto dimostrativo, storico, modifica e annullamento con rilascio del posto.
 - Backoffice amministrativo per riempimento, redditività, corse vuote e richieste straordinarie.
 - Backoffice di esercizio per composizioni, disponibilità dei rotabili e pianificazione/modifica/eliminazione corse.

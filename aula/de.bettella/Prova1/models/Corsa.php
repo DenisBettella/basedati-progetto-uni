@@ -182,6 +182,36 @@ class Corsa
         )->fetchAll();
     }
 
+    public function diagrammaOrario(string $data): array
+    {
+        $istruzione = $this->connessione->prepare(
+            "SELECT c.IdCorsa, cv.Denominazione AS NomeConvoglio,
+                    f.IdStazione, f.OraArrivoPrevista, f.OraPartenzaPrevista
+             FROM prg1_CORSA c
+             JOIN prg1_CONVOGLIO cv ON cv.CodConvoglio = c.CodConvoglio
+             JOIN prg1_FERMATA f ON f.IdCorsa = c.IdCorsa
+             WHERE c.DataCorsa = :data AND c.StatoCorsa = 'Programmata'
+             ORDER BY c.IdCorsa, f.OrdineFermata"
+        );
+        $istruzione->execute([':data' => $data]);
+        $corse = [];
+        foreach ($istruzione->fetchAll() as $riga) {
+            $idCorsa = (int) $riga['IdCorsa'];
+            if (!isset($corse[$idCorsa])) {
+                $corse[$idCorsa] = [
+                    'IdCorsa' => $idCorsa,
+                    'NomeConvoglio' => $riga['NomeConvoglio'],
+                    'Fermate' => [],
+                ];
+            }
+            $corse[$idCorsa]['Fermate'][(int) $riga['IdStazione']] = [
+                'Arrivo' => $riga['OraArrivoPrevista'],
+                'Partenza' => $riga['OraPartenzaPrevista'],
+            ];
+        }
+        return array_values($corse);
+    }
+
     public function creaCorsa(int $convoglioId, int $gestoreId, string $data, string $ora, int $partenza, int $arrivo): int
     {
         // Se la transazione è già aperta dal chiamante (es. approvazione richiesta) si usa quella.

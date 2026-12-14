@@ -1,6 +1,8 @@
 # 📁 Portfolio Progetto Universitario — Basi di Dati e Sviluppo Software
 
 Questa raccolta documenta l'intero ciclo di vita della progettazione di sistemi informativi: dall'analisi dei requisiti alla modellazione concettuale e logica, fino all'implementazione su DBMS relazionali.
+<a href="https://webstudenti.unimarconi.it/de.bettella/Prova1/">Sito SFT</a>
+<a href="https://webstudenti.unimarconi.it/de.bettella/Prova2/">Sito PaySteam</a>
 
 ---
 

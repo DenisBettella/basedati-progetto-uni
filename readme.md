@@ -25,18 +25,6 @@ Progettazione completa di una base di dati relazionale per la gestione di una li
    * Traduzione nel Modello Relazionale normalizzato in Terza Forma Normale (3NF).
    * Script DDL SQL per la creazione delle tabelle, chiavi primarie naturali/surrogate e vincoli di integrità referenziale.
 
-### 📂 Struttura della Cartella `/SFT-Database-Design`
-```text
-├── docs/
-│   └── Relazione_Progetto_SFT.pdf    # Documentazione tecnica completa
-├── diagrams/
-│   └── Schema_ER_SFT.drawio.png      # Diagramma Entità-Relazione finale
-└── sql/
-    ├── 01_schema_ddl.sql             # Creazione tabelle e vincoli
-    ├── 02_popolamento_dati.sql       # Dati di test (stazioni, rotabili, corse)
-    └── 03_query_analitiche.sql       # Query di prenotazione e calcolo redditività
-```
-
 ---
 
 ## 💻 Competenze Tecniche Dimostrate

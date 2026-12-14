@@ -1,6 +1,6 @@
-# 📁 Portfolio Progetti — Basi di Dati e Sviluppo Software
+# 📁 Portfolio Progetto Universitario — Basi di Dati e Sviluppo Software
 
-Benvenuto nella repository dedicata ai miei progetti accademici e di ingegneria del software. Questa raccolta documenta l'intero ciclo di vita della progettazione di sistemi informativi: dall'analisi dei requisiti alla modellazione concettuale e logica, fino all'implementazione su DBMS relazionali.
+Questa raccolta documenta l'intero ciclo di vita della progettazione di sistemi informativi: dall'analisi dei requisiti alla modellazione concettuale e logica, fino all'implementazione su DBMS relazionali.
 
 ---
 
@@ -39,17 +39,6 @@ Progettazione completa di una base di dati relazionale per la gestione di una li
 
 ---
 
-## 🧩 Altri Progetti in Repository
-
-*(Sezione predisposta per aggiungere ulteriori progetti)*
-
-| Progetto | Descrizione | Tecnologie / Concetti | Stato |
-| :--- | :--- | :--- | :---: |
-| **[Nome Progetto 2]** | Breve descrizione dell'obiettivo del progetto. | `SQL`, `ER-Model`, `Python` | 🚧 In corso |
-| **[Nome Progetto 3]** | Breve descrizione dell'obiettivo del progetto. | `Java`, `OOP`, `Design Patterns` | 📋 Pianificato |
-
----
-
 ## 💻 Competenze Tecniche Dimostrate
 * **Database Design:** Modellazione Concettuale (E-R), Modellazione Logica, Normalizzazione (1NF, 2NF, 3NF), Analisi delle prestazioni e dei volumi.
 * **Linguaggi & Strumenti:** SQL (DDL, DML, Query complesse), Draw.io, Git/GitHub.
@@ -59,4 +48,4 @@ Progettazione completa di una base di dati relazionale per la gestione di una li
 ## 👤 Autore
 **Denis Bettella**  
 * Studente / Sviluppatore Software  
-* GitHub: [@tuo-username](https://github.com/tuo-username)
+* GitHub: [@DenisBettella](https://github.com/DenisBettella)
